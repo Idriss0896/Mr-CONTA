@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     database_url: str = ""
     database_url_unpooled: str = ""
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origin_regex: str = ""
 
     # Import de fichiers / OCR
     tesseract_cmd: str = ""
