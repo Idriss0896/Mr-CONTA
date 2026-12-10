@@ -232,5 +232,11 @@ pédagogiques, la validation en lot et le rapprochement bancaire (texte et fichi
 
 ## D?ploiement
 
-Le projet se d?ploie **en un seul projet Vercel** : FastAPI sert ? la fois
-l'API `/api` et le frontend React. Voir [DEPLOIEMENT.md](DEPLOIEMENT.md).
+Le projet est d?ploy? **en un seul projet Vercel** : FastAPI sert ? la fois
+l'API `/api` et le frontend React.
+
+- **Site :** <https://mr-conta.vercel.app>
+- **D?p?t :** <https://github.com/Idriss0896/Mr-CONTA>
+
+Chaque `git push` sur `main` red?ploie automatiquement le site. Voir
+[DEPLOIEMENT.md](DEPLOIEMENT.md).

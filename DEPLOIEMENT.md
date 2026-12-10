@@ -1,5 +1,9 @@
 # Déployer MR CONTA sur Vercel (un seul projet)
 
+> ✅ **Déjà en ligne :** <https://mr-conta.vercel.app>
+> Projet Vercel : `mr-conta` · Dépôt : `Idriss0896/Mr-CONTA` · Base : Neon.
+> Chaque `git push` sur `main` redéploie automatiquement le site.
+
 Le dépôt est maintenant **un seul projet** : le backend FastAPI sert à la fois
 l'API (`/api/...`) et l'interface React (`frontend/dist`). Il n'y a donc **plus
 de séparation** entre un projet « frontend » et un projet « backend ».

@@ -26,6 +26,9 @@ Thumbs.db
 *.log
 backend/data/*.tmp
 
+# Vercel CLI
+.vercel/
+
 # Build cache / compiled config
 *.tsbuildinfo
 frontend/vite.config.js
