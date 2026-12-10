@@ -1,0 +1,117 @@
+export type Langue = "fr" | "en";
+
+export const textes = {
+  fr: {
+    marqueSousTitre: "Assistant comptable basé sur le SYSCOHADA",
+    titre: "Votre comptabilité, tenue par l'IA.",
+    accent: "tenue par l'IA.",
+    accroche:
+      "MR CONTA lit vos factures, photos et énoncés, choisit les comptes officiels du SYSCOHADA, enregistre les écritures et prépare votre bilan. Vous vous concentrez sur votre activité, il tient les comptes.",
+    points: [
+      "📄 Lecture PDF & photo",
+      "🧠 Imputation SYSCOHADA",
+      "📊 Journal & bilan automatiques",
+    ],
+    garanties: ["✨ Sans validation manuelle", "🔒 Données par exercice", "⚡ Bilan instantané"],
+    retour: "Retour",
+    exerciceTraite: "Exercice traité",
+    historique: "Historique",
+    historiqueExercices: "Historique des exercices",
+    placeholder: "Posez une question SYSCOHADA ou déposez votre exercice…",
+    importer: "Importer un exercice",
+    lecture: "Lecture…",
+    envoyer: "Envoyer",
+    depot: "Déposez votre fichier ici",
+    note: "Glissez un PDF, une photo ou un fichier dans la zone de saisie. MR CONTA lit, impute et enregistre automatiquement selon le plan SYSCOHADA.",
+    nouvelle: "Nouvelle conversation",
+    bonjour:
+      "Bonjour 👋 Je suis MR CONTA, votre comptable SYSCOHADA. Posez-moi une question ou confiez-moi votre exercice : je lis, j'impute et je tiens le journal pour vous.",
+    nouvelleConversation:
+      "Nouvelle conversation. Posez-moi une question SYSCOHADA ou donnez-moi un exercice à traiter.",
+    suggestions: [
+      "Explique-moi le compte 401",
+      "Comment fonctionne la TVA collectée et déductible ?",
+      "Comment enregistrer un achat d'immobilisation ?",
+      "Fais le bilan de mon exercice",
+    ],
+    fichierImporte: "J'ai importé le fichier",
+    erreurFichier: "Je n'ai pas pu lire ce fichier.",
+    erreurDemande: "Je n'ai pas pu traiter la demande.",
+    erreurExercice:
+      "Si c'est un exercice comptable, donnez-moi au moins une opération avec une date et un montant, par exemple : « 02/01/2026, achat de fournitures 45 000 FCFA par caisse ».",
+    piedMarque:
+      "Le comptable augmenté qui lit votre exercice, impute selon le SYSCOHADA et tient le journal pour vous.",
+    piedTitre1: "Ce que je fais",
+    pied1: [
+      "Lecture des énoncés et documents",
+      "Imputation SYSCOHADA",
+      "Journal et bilan",
+      "Rapprochement bancaire",
+    ],
+    piedTitre2: "Référentiel",
+    pied2: ["SYSCOHADA révisé 2018", "Plan comptable officiel", "Montants en FCFA", "TVA paramétrable"],
+    piedTitre3: "Engagements",
+    pied3: [
+      "Écritures conformes au SYSCOHADA",
+      "Chiffres cloisonnés par exercice",
+      "Contrôle d'équilibre automatique",
+      "Traçabilité de chaque écriture",
+    ],
+    piedSignature: "Conforme SYSCOHADA · Pensé pour les PME africaines",
+    piedStatut: "Interface française · Montants en FCFA",
+    piedDroits: "© 2026 MR CONTA — Tous droits réservés.",
+    piedBas: "Posez votre question ou importez votre exercice : MR CONTA s'occupe du reste.",
+  },
+  en: {
+    marqueSousTitre: "SYSCOHADA accounting assistant",
+    titre: "Your accounting, handled by AI.",
+    accent: "handled by AI.",
+    accroche:
+      "MR CONTA reads your invoices, photos and statements, selects the official SYSCOHADA accounts, records the entries and prepares your balance sheet. You focus on your business, it keeps the books.",
+    points: ["📄 PDF & photo reading", "🧠 SYSCOHADA posting", "📊 Journal & balance sheet"],
+    garanties: ["✨ No manual approval", "🔒 Data scoped per exercise", "⚡ Instant balance sheet"],
+    retour: "Back",
+    exerciceTraite: "Exercise in use",
+    historique: "History",
+    historiqueExercices: "Exercise history",
+    placeholder: "Ask a SYSCOHADA question or drop your exercise…",
+    importer: "Import an exercise",
+    lecture: "Reading…",
+    envoyer: "Send",
+    depot: "Drop your file here",
+    note: "Drag a PDF, a photo or a file into the input area. MR CONTA reads, posts and records automatically under the SYSCOHADA chart of accounts.",
+    nouvelle: "New conversation",
+    bonjour:
+      "Hello 👋 I am MR CONTA, your SYSCOHADA accountant. Ask me a question or hand me your exercise: I read, post and keep the journal for you.",
+    nouvelleConversation:
+      "New conversation. Ask a SYSCOHADA question or give me an exercise to process.",
+    suggestions: [
+      "Explain account 401",
+      "How do collected and deductible VAT work?",
+      "How do I record an asset purchase?",
+      "Produce my balance sheet",
+    ],
+    fichierImporte: "I imported the file",
+    erreurFichier: "I could not read this file.",
+    erreurDemande: "I could not process the request.",
+    erreurExercice:
+      "If this is an accounting exercise, give me at least one entry with a date and an amount, for example: “02/01/2026, office supplies 45,000 FCFA paid in cash”.",
+    piedMarque:
+      "The augmented accountant that reads your exercise, posts under SYSCOHADA and keeps the journal for you.",
+    piedTitre1: "What I do",
+    pied1: ["Reading statements and documents", "SYSCOHADA posting", "Journal and balance sheet", "Bank reconciliation"],
+    piedTitre2: "Framework",
+    pied2: ["SYSCOHADA revised 2018", "Official chart of accounts", "Amounts in FCFA", "Configurable VAT"],
+    piedTitre3: "Commitments",
+    pied3: [
+      "SYSCOHADA-compliant entries",
+      "Figures scoped to one exercise",
+      "Automatic balance check",
+      "Traceable entries",
+    ],
+    piedSignature: "SYSCOHADA compliant · Built for African SMEs",
+    piedStatut: "French interface · Amounts in FCFA",
+    piedDroits: "© 2026 MR CONTA — All rights reserved.",
+    piedBas: "Ask your question or import your exercise: MR CONTA takes care of the rest.",
+  },
+} as const;

@@ -1,0 +1,32 @@
+# Secrets
+.env
+backend/.env
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Runtime
+*.log
+backend/data/*.tmp
+
+# Build cache / compiled config
+*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
