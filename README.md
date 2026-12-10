@@ -229,3 +229,8 @@ Les tests couvrent le plan comptable, les 12 opérations de référence, l'exige
 de confirmation pour l'API bas niveau, l'équilibre du bilan, l'import de fichiers
 (texte et OCR), le découpage d'un énoncé multi-opérations, les explications
 pédagogiques, la validation en lot et le rapprochement bancaire (texte et fichier).
+
+## D?ploiement
+
+Le projet se d?ploie **en un seul projet Vercel** : FastAPI sert ? la fois
+l'API `/api` et le frontend React. Voir [DEPLOIEMENT.md](DEPLOIEMENT.md).

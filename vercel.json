@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "cd frontend && npm install --no-audit --no-fund && npm run build",
+  "functions": {
+    "main.py": {
+      "maxDuration": 60,
+      "memory": 1024,
+      "excludeFiles": "{backend/tests/**,backend/.venv/**,backend/data/tessdata/**,frontend/node_modules/**,frontend/src/**,**/__pycache__/**,**/*.pyc,.git/**,.cursor/**,**/*.md}"
+    }
+  }
+}

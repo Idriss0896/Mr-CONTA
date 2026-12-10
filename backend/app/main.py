@@ -29,13 +29,23 @@ app.include_router(router)
 
 FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
 if FRONTEND_DIST.exists():
-    assets = FRONTEND_DIST / "assets"
-    if assets.exists():
-        app.mount("/assets", StaticFiles(directory=assets), name="assets")
+    # FastAPI récent sait servir directement un frontend construit et le
+    # promouvoir sur le CDN Vercel. Les routes /api restent prioritaires.
+    if hasattr(app, "frontend"):
+        app.frontend(
+            "/",
+            directory=FRONTEND_DIST,
+            fallback="index.html",
+            check_dir=False,
+        )
+    else:  # compatibilité avec les anciennes versions de FastAPI
+        assets = FRONTEND_DIST / "assets"
+        if assets.exists():
+            app.mount("/assets", StaticFiles(directory=assets), name="assets")
 
-    @app.get("/{chemin:path}", include_in_schema=False)
-    def spa(chemin: str):
-        fichier = FRONTEND_DIST / chemin
-        if chemin and fichier.is_file():
-            return FileResponse(fichier)
-        return FileResponse(FRONTEND_DIST / "index.html")
+        @app.get("/{chemin:path}", include_in_schema=False)
+        def spa(chemin: str):
+            fichier = FRONTEND_DIST / chemin
+            if chemin and fichier.is_file():
+                return FileResponse(fichier)
+            return FileResponse(FRONTEND_DIST / "index.html")

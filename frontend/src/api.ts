@@ -14,7 +14,8 @@ import type {
 } from "./types";
 
 // En local, Vite proxyfie /api vers le backend (voir vite.config.ts).
-// En production, définir VITE_API_URL avec l'URL du backend déployé.
+// En production (Vercel), frontend et API partagent le même domaine :
+// VITE_API_URL reste vide et les appels passent par /api.
 const RACINE_API = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 const BASE = `${RACINE_API}/api`;
 
