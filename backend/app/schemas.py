@@ -113,10 +113,10 @@ class ImportOut(BaseModel):
 
 
 class AssistantIn(BaseModel):
-    message: str
+    message: str = Field(min_length=1, max_length=4000)
     dossier_id: int | None = None
     exercice_id: int | None = None
-    historique: list[dict] = []
+    historique: list[dict] = Field(default_factory=list, max_length=40)
 
 
 class AssistantOut(BaseModel):
@@ -200,14 +200,14 @@ class OperationIn(BaseModel):
 class OperationBatchIn(BaseModel):
     dossier_id: int | None = None
     exercice_id: int | None = None
-    textes: list[str]
+    textes: list[str] = Field(max_length=200)
 
 
 class ImportTexteIn(BaseModel):
     dossier_id: int | None = None
     exercice_id: int | None = None
-    texte: str
-    nom: str = "Énoncé collé"
+    texte: str = Field(min_length=1, max_length=200_000)
+    nom: str = Field(default="Énoncé collé", max_length=200)
 
 
 class ValidationIn(BaseModel):

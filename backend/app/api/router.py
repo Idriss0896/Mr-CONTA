@@ -337,6 +337,12 @@ def _exiger_confirmation(request: Request) -> None:
         )
 
 
+def _exiger_mode_demo() -> None:
+    """Les routes de démonstration ne sont accessibles que si elles sont activées."""
+    if not settings.mode_demo:
+        raise HTTPException(404, "Route indisponible.")
+
+
 @router.delete("/exercices/{exercice_id}")
 def supprimer_exercice(
     exercice_id: int, request: Request, db: Session = Depends(get_db)
@@ -888,6 +894,7 @@ def charger_demo(
     exercice_id: int | None = None,
     db: Session = Depends(get_db),
 ) -> list[SuggestionOut]:
+    _exiger_mode_demo()
     dossier = _dossier(db, dossier_id)
     exercice = _exercice(db, dossier, exercice_id)
     deja = db.scalar(select(func.count()).select_from(Suggestion).where(Suggestion.dossier_id == dossier.id))
@@ -907,9 +914,12 @@ def charger_demo(
 
 @router.post("/demo/reinitialiser")
 def reinitialiser_demo(
+    request: Request,
     dossier_id: int | None = None,
     db: Session = Depends(get_db),
 ) -> dict:
+    _exiger_mode_demo()
+    _exiger_confirmation(request)
     dossier = _dossier(db, dossier_id)
     db.execute(delete(EcritureLigne).where(EcritureLigne.ecriture_id.in_(select(EcritureValidee.id).where(EcritureValidee.dossier_id == dossier.id))))
     db.execute(delete(EcritureValidee).where(EcritureValidee.dossier_id == dossier.id))

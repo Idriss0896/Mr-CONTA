@@ -246,6 +246,6 @@ export const api = {
   reinitialiserDemo: (dossierId?: number) =>
     request<{ statut: string }>(
       `/demo/reinitialiser${dossierId ? `?dossier_id=${dossierId}` : ""}`,
-      { method: "POST" },
+      { method: "POST", headers: { "X-Confirmation": "supprimer" } },
     ),
 };

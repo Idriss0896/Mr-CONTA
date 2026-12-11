@@ -8,9 +8,11 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import settings
 from app.main import app
 
 client = TestClient(app)
+ENTETES_SUPPRESSION = {"X-Confirmation": "supprimer"}
 
 OPERATIONS_ATTENDUES = [
     ("02/01/2026 : Achat de marchandises au comptant pour 150 000 FCFA, réglé par caisse.", "601", "571"),
@@ -42,9 +44,19 @@ def _dossier_et_exercice() -> tuple[int, int]:
 @pytest.fixture(scope="module", autouse=True)
 def demo_propre():
     dossier_id, _ = _dossier_et_exercice()
-    client.post("/api/demo/reinitialiser", params={"dossier_id": dossier_id})
+    settings.mode_demo = True
+    client.post(
+        "/api/demo/reinitialiser",
+        params={"dossier_id": dossier_id},
+        headers=ENTETES_SUPPRESSION,
+    )
     yield
-    client.post("/api/demo/reinitialiser", params={"dossier_id": dossier_id})
+    client.post(
+        "/api/demo/reinitialiser",
+        params={"dossier_id": dossier_id},
+        headers=ENTETES_SUPPRESSION,
+    )
+    settings.mode_demo = False
 
 
 def test_health():
