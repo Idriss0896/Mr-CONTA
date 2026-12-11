@@ -182,13 +182,19 @@ export const api = {
     );
   },
   principes: () => request<Principes>("/principes"),
-  assistant: (message: string, dossierId?: number, exerciceId?: number) =>
+  assistant: (
+    message: string,
+    dossierId?: number,
+    exerciceId?: number,
+    historique: { role: string; texte: string }[] = [],
+  ) =>
     request<AssistantReply>("/assistant", {
       method: "POST",
       body: JSON.stringify({
         message,
         dossier_id: dossierId ?? null,
         exercice_id: exerciceId ?? null,
+        historique,
       }),
     }),
   suggestions: (dossierId?: number, statut?: string) => {

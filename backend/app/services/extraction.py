@@ -47,6 +47,12 @@ MOTS_OPERATION = (
     "paie", "loyer", "salaire", "facture", "fournisseur", "client", "banque",
     "caisse", "ordinateur", "matériel", "materiel", "immobilisation",
     "marchandise", "fourniture", "prestation", "emprunt", "mobile money",
+    "acquisition", "acquer", "cession", "cede", "remise", "escompte",
+    "ristourne", "rabais", "honoraire", "amortissement", "dotation", "provision",
+    "dépréciation", "depreciation", "impôt", "impot", "taxe", "tva", "assurance",
+    "publicité", "publicite", "entretien", "réparation", "reparation", "transport",
+    "carburant", "téléphone", "telephone", "internet", "capital", "apport",
+    "approvisionnement", "sous-traitance", "sous traitance", "commission",
 )
 
 
@@ -310,9 +316,6 @@ def _a_un_montant(texte: str) -> bool:
 
 
 def _a_un_type(texte: str) -> bool:
-    minuscule = texte.lower()
-    if not any(mot in minuscule for mot in MOTS_OPERATION):
-        return False
     try:
         return nlp.analyser(texte).type_operation is not None
     except Exception:

@@ -23,6 +23,11 @@ const LIBELLES_TYPE: Record<string, string> = {
   virement_banque_caisse: "Virement banque → caisse",
   paiement_loyer: "Paiement de loyer",
   paiement_salaire: "Paiement des salaires",
+  charge_diverse: "Charge d'exploitation",
+  produit_divers: "Produit divers",
+  emprunt_recu: "Emprunt reçu",
+  remboursement_emprunt: "Remboursement d'emprunt",
+  apport_capital: "Apport en capital",
   a_qualifier: "À qualifier",
 };
 
@@ -67,10 +72,11 @@ export function SuggestionCard({ suggestion, onValider, onRejeter, actions, enCo
 
       {suggestion.lignes.length > 0 && (
         <table className="table-lignes">
+          <caption>Tableau d'imputation — SYSCOHADA</caption>
           <thead>
             <tr>
-              <th>Compte</th>
-              <th>Intitulé</th>
+              <th>N° compte</th>
+              <th>Libellé du compte</th>
               <th className="num">Débit</th>
               <th className="num">Crédit</th>
             </tr>

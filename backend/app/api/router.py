@@ -49,6 +49,7 @@ from ..schemas import (
     ValidationIn,
     ValidationToutIn,
 )
+from ..services.assistant import repondre
 from ..services.bilan import generer_bilan
 from ..services.export import (
     expliquer_exercice,
@@ -340,6 +341,9 @@ def supprimer_exercice(exercice_id: int, db: Session = Depends(get_db)) -> dict:
             409, "Impossible de supprimer le dernier exercice. Créez-en un autre d'abord."
         )
     _supprimer_donnees_exercice(db, exercice)
+    if exercice.dossier.exercice_courant == exercice.id:
+        exercice.dossier.exercice_courant = None
+    db.flush()
     db.delete(exercice)
     db.commit()
     return {"statut": "supprime", "exercice_id": exercice_id}
@@ -361,6 +365,8 @@ def effacer_historique(
         if conserver_id is not None and exercice.id == conserver_id:
             continue
         _supprimer_donnees_exercice(db, exercice)
+        if dossier.exercice_courant == exercice.id:
+            dossier.exercice_courant = None
         db.delete(exercice)
         supprimes += 1
     db.commit()
@@ -605,212 +611,17 @@ def principes() -> dict:
 
 @router.post("/assistant", response_model=AssistantOut)
 def assistant(payload: AssistantIn, db: Session = Depends(get_db)) -> AssistantOut:
-    """Répond aux questions SYSCOHADA et oriente vers les travaux comptables.
+    """R?pond aux questions SYSCOHADA et suit la conversation.
 
-    Le frontend envoie la question de l'utilisateur ; MR CONTA identifie
-    l'intention, cherche le compte demandé et propose l'action adaptée.
+    Le frontend envoie la question, l'historique r?cent et le dossier courant ;
+    MR CONTA identifie l'intention, cherche le compte demand? et encha?ne les
+    r?ponses comme un comptable qui se souvient de l'?change.
     """
     dossier = _dossier(db, payload.dossier_id)
     exercice = _exercice(db, dossier, payload.exercice_id)
     message = payload.message.strip()
-    bas = message.lower()
+    return repondre(db, dossier, exercice, message, payload.historique or [])
 
-    nb_ecritures = db.scalar(
-        select(func.count()).select_from(EcritureValidee).where(
-            EcritureValidee.dossier_id == dossier.id,
-            EcritureValidee.exercice_id == exercice.id,
-        )
-    ) or 0
-
-    def avec_ecritures(action: str) -> str | None:
-        if nb_ecritures == 0:
-            return (
-                "Je n'ai pas encore d'écritures pour cet exercice. Importez d'abord votre "
-                "énoncé ou décrivez une opération : je tiendrai le journal, puis je pourrai "
-                f"préparer {action}."
-            )
-        return None
-
-    if re.search(r"\b(bonjour|salut|bonsoir|hello)\b", bas):
-        return AssistantOut(
-            reponse=(
-                "Bonjour ! Je suis MR CONTA, votre comptable SYSCOHADA. Importez un exercice "
-                "ou posez-moi une question : compte, TVA, écriture, bilan, rapprochement."
-            ),
-            intention="salutation",
-        )
-
-    def montant(valeur: Decimal) -> str:
-        return f"{valeur:,.0f}".replace(",", " ") + " FCFA"
-
-    # Explication pédagogique : « comment as-tu fait cet exercice ? »
-    if re.search(
-        r"(comment (tu as|as-tu|avez-vous|avez vous) (fait|trait[ée])|"
-        r"d[ée]marche|m[ée]thode|p[ée]dagogi|"
-        r"explique.{0,25}(exercice|travail|traitement))",
-        bas,
-    ):
-        manque = avec_ecritures("l'explication de mon travail")
-        if manque:
-            return AssistantOut(reponse=manque, intention="explication")
-        detail = expliquer_exercice(db, dossier, exercice)
-        etapes = "\n".join(f"{i}. {etape}" for i, etape in enumerate(detail["etapes"], start=1))
-        return AssistantOut(
-            reponse=(
-                f"Voici comment j'ai traité cet exercice ({detail['nb_ecritures']} écriture(s)) :\n"
-                f"{etapes}\n"
-                f"Résultat : actif net {montant(detail['total_actif_net'])}, "
-                f"passif {montant(detail['total_passif'])}, "
-                f"résultat {montant(detail['resultat'])}. "
-                "Vous pouvez télécharger ce détail en Excel, Word ou PDF depuis le journal."
-            ),
-            intention="explication",
-        )
-
-    if "bilan" in bas:
-        manque = avec_ecritures("le bilan")
-        if manque:
-            return AssistantOut(reponse=manque, intention="bilan")
-        data = generer_bilan(db, dossier, exercice)
-        etat = "équilibré" if data.equilibre else f"déséquilibré (écart {montant(data.ecart)})"
-        return AssistantOut(
-            reponse=(
-                f"Bilan SYSCOHADA de l'exercice, à partir de {nb_ecritures} écriture(s) :\n"
-                f"• Total actif net : {montant(data.total_actif_net)}\n"
-                f"• Total passif : {montant(data.total_passif)}\n"
-                f"• Résultat de l'exercice : {montant(data.resultat)}\n"
-                f"Le bilan est {etat}. Ouvrez-le pour le détail par poste."
-            ),
-            intention="bilan",
-        )
-
-    if "rapprochement" in bas or "relevé" in bas or "releve" in bas:
-        manque = avec_ecritures("le rapprochement bancaire")
-        if manque:
-            return AssistantOut(reponse=manque, intention="rapprochement")
-        banques = list(
-            db.scalars(
-                select(PlanCompte)
-                .where(PlanCompte.numero.like("52%"), PlanCompte.mouvementable.is_(True))
-                .order_by(PlanCompte.numero)
-            )
-        )
-        liste = ", ".join(f"{b.numero} {b.intitule}" for b in banques[:4]) or "aucun compte 52"
-        return AssistantOut(
-            reponse=(
-                "Rapprochement bancaire prêt à démarrer. Comptes de banque disponibles : "
-                f"{liste}. Déposez votre relevé (ou collez ses lignes) : je le compare aux "
-                f"{nb_ecritures} écriture(s) du journal, je signale les opérations manquantes "
-                "et je propose les imputations."
-            ),
-            intention="rapprochement",
-        )
-
-    if "journal" in bas:
-        manque = avec_ecritures("le journal")
-        if manque:
-            return AssistantOut(reponse=manque, intention="journal")
-        return AssistantOut(
-            reponse=(
-                f"Le journal compte {nb_ecritures} écriture(s) équilibrée(s), classées par "
-                "date. Je peux vous l'afficher avec les comptes, les débits et les crédits."
-            ),
-            intention="journal",
-        )
-
-    if "plan comptable" in bas or "plan de compte" in bas or "comptes syscohada" in bas:
-        return AssistantOut(
-            reponse=(
-                "Le plan comptable SYSCOHADA révisé 2018 est chargé avec 1 343 comptes "
-                "officiels. Je peux le consulter, rechercher un compte ou vérifier qu'un "
-                "numéro existe avant de l'utiliser."
-            ),
-            intention="plan",
-        )
-
-    if "tva" in bas:
-        return AssistantOut(
-            reponse=(
-                "En SYSCOHADA, la TVA collectée se comptabilise au 443 (TVA facturée) et la "
-                "TVA déductible au 445 (TVA récupérable). Le taux est paramétrable dans les "
-                "réglages ; par défaut, il n'est pas appliqué aux exercices pédagogiques sauf "
-                "si l'énoncé le mentionne."
-            ),
-            intention="message",
-        )
-
-    numeros = re.findall(r"\b([1-9]\d{1,7})\b", message)
-    for numero in numeros:
-        compte = obtenir(db, numero)
-        if compte is not None:
-            sens = "débit" if compte.sens_normal == "debit" else "crédit"
-            role = (
-                "Compte de bilan"
-                if compte.nature == "bilan"
-                else "Compte de gestion"
-            )
-            return AssistantOut(
-                reponse=(
-                    f"Le compte {compte.numero} — {compte.intitule} appartient à la classe "
-                    f"{compte.classe}. C'est un {role.lower()}, de sens normal {sens}."
-                ),
-                intention="compte",
-                compte=compte,
-            )
-
-    if (
-        "immobilisation" in bas
-        or "immobilis" in bas
-        or "ordinateur" in bas
-        or "véhicule" in bas
-        or "vehicule" in bas
-        or "materiel" in bas
-        or "matériel" in bas
-    ):
-        return AssistantOut(
-            reponse=(
-                "Pour enregistrer un achat d'immobilisation, je débite le compte "
-                "d'immobilisation concerné (21 terrains, 22 agencements, 23 installations, "
-                "24 matériel et outillage, 25 matériel de transport) et je crédite la "
-                "contrepartie : 404 fournisseur d'immobilisation si l'achat est à crédit, "
-                "401 fournisseur si la facture est globale, ou 521 banque / 571 caisse si le "
-                "paiement est immédiat. Exemple : ordinateur à crédit de 400 000 FCFA → "
-                "débit 244 pour 400 000 FCFA, crédit 404 pour 400 000 FCFA. Ensuite, "
-                "l'amortissement se constate par le débit 681 et le crédit 28."
-            ),
-            intention="message",
-        )
-
-    if "amortissement" in bas:
-        return AssistantOut(
-            reponse=(
-                "L'amortissement constate la perte de valeur d'une immobilisation. On débite "
-                "le compte 681 (dotations aux amortissements) et on crédite le compte 28 "
-                "(amortissements des immobilisations). Le plan d'amortissement dépend de la "
-                "durée d'utilité du bien."
-            ),
-            intention="message",
-        )
-
-    if "écriture" in bas or "ecriture" in bas or "imputation" in bas or "compte" in bas:
-        return AssistantOut(
-            reponse=(
-                "Pour imputer une opération, je pars toujours du sens économique : ce que "
-                "l'entreprise reçoit ou consomme, puis la contrepartie (trésorerie, dette ou "
-                "créance). Donnez-moi la date, le libellé et le montant : je propose les "
-                "comptes SYSCOHADA et j'enregistre l'écriture."
-            ),
-            intention="message",
-        )
-
-    return AssistantOut(
-        reponse=(
-            "Je suis MR CONTA, votre comptable SYSCOHADA. Je peux lire un exercice complet, "
-            "passer les écritures, expliquer un compte, calculer la TVA, préparer le bilan "
-            "ou le rapprochement bancaire. Posez-moi votre question ou importez un document."
-        ),
-        intention="message",
-    )
 
 
 @router.get("/suggestions", response_model=list[SuggestionOut])

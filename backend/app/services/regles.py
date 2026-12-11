@@ -185,6 +185,73 @@ REGLES_DEFAUT: list[dict] = [
         ),
         "priorite": 10,
     },
+    {
+        "code_type": "charge_diverse",
+        "journal_code": "ACH",
+        "compte_debit": "638",
+        "compte_credit": "PAIEMENT_OU_FOURNISSEUR",
+        "compte_tva_debit": "445",
+        "compte_tva_credit": None,
+        "libelle_pedagogique": (
+            "Une charge d'exploitation augmente au débit. Le compte précis dépend de la nature "
+            "de la dépense : 622 loyers, 624 entretien, 625 assurance, 627 publicité, "
+            "631 frais bancaires, 661 salaires, 681 amortissements, etc."
+        ),
+        "priorite": 15,
+    },
+    {
+        "code_type": "produit_divers",
+        "journal_code": "VTE",
+        "compte_debit": "PAIEMENT_OU_CLIENT",
+        "compte_credit": "758",
+        "compte_tva_debit": None,
+        "compte_tva_credit": "443",
+        "libelle_pedagogique": (
+            "Un produit augmente au crédit. Le compte précis dépend de la nature : 701 ventes de "
+            "marchandises, 702 produits finis, 706 services vendus, 707 produits accessoires, "
+            "758 produits divers."
+        ),
+        "priorite": 25,
+    },
+    {
+        "code_type": "emprunt_recu",
+        "journal_code": "BQ",
+        "compte_debit": "PAIEMENT",
+        "compte_credit": "162",
+        "compte_tva_debit": None,
+        "compte_tva_credit": None,
+        "libelle_pedagogique": (
+            "Un emprunt reçu augmente les ressources durables : on débite la banque ou la caisse "
+            "et on crédite le compte 162 Emprunts et dettes auprès des établissements de crédit."
+        ),
+        "priorite": 10,
+    },
+    {
+        "code_type": "remboursement_emprunt",
+        "journal_code": "BQ",
+        "compte_debit": "162",
+        "compte_credit": "PAIEMENT",
+        "compte_tva_debit": None,
+        "compte_tva_credit": None,
+        "libelle_pedagogique": (
+            "Le remboursement d'un emprunt diminue la dette : on débite le compte 162 et on "
+            "crédite la trésorerie. Les intérêts se comptabilisent séparément au compte 671."
+        ),
+        "priorite": 10,
+    },
+    {
+        "code_type": "apport_capital",
+        "journal_code": "OD",
+        "compte_debit": "PAIEMENT",
+        "compte_credit": "101",
+        "compte_tva_debit": None,
+        "compte_tva_credit": None,
+        "libelle_pedagogique": (
+            "Un apport en capital augmente les capitaux propres : on débite la banque ou la "
+            "caisse et on crédite le compte 101 Capital social."
+        ),
+        "priorite": 10,
+    },
 ]
 
 REGLES_PAR_TYPE = {r["code_type"]: r for r in REGLES_DEFAUT}
@@ -364,6 +431,69 @@ PEDAGOGIE: dict[str, dict] = {
         ],
         "regle": "Débit 661 · Crédit 571 / 521.",
     },
+    "charge_diverse": {
+        "principe": (
+            "Toute charge d'exploitation augmente au débit. Le compte de la classe 6 se choisit "
+            "selon la nature exacte de la dépense : loyer, entretien, assurance, publicité, "
+            "télécommunications, frais bancaires, salaires, impôts, amortissements."
+        ),
+        "etapes": [
+            "Lire la dépense et identifier sa nature économique (service reçu, taxe, salaire…).",
+            "Choisir le compte de charge le plus précis (622, 624, 625, 627, 631, 661, 681…).",
+            "Créditer la contrepartie : caisse (571), banque (521), mobile (552) ou fournisseur (401).",
+            "Ajouter la TVA récupérable au débit du compte 445 si l'énoncé la mentionne.",
+        ],
+        "regle": "Débit 6xx (compte de charge précis) · Crédit 571 / 521 / 552 / 401.",
+    },
+    "produit_divers": {
+        "principe": (
+            "Tout produit augmente au crédit. Le compte de la classe 7 dépend de la nature : "
+            "marchandises, produits finis, services, produits accessoires ou produits divers."
+        ),
+        "etapes": [
+            "Identifier la nature du produit ou du revenu.",
+            "Créditer le compte de produit le plus précis (701, 702, 706, 707, 758…).",
+            "Débiter la contrepartie : caisse, banque ou client (411).",
+            "Ajouter la TVA facturée au crédit du compte 443 si elle s'applique.",
+        ],
+        "regle": "Débit 571 / 521 / 411 · Crédit 7xx (compte de produit précis).",
+    },
+    "emprunt_recu": {
+        "principe": (
+            "Un emprunt reçu est une ressource durable : le passif augmente au crédit et la "
+            "trésorerie augmente au débit."
+        ),
+        "etapes": [
+            "Débiter le compte de trésorerie qui reçoit les fonds (521 ou 571).",
+            "Créditer le compte 162 Emprunts et dettes auprès des établissements de crédit.",
+            "Comptabiliser ensuite les intérêts au compte 671 et les remboursements au débit du 162.",
+        ],
+        "regle": "Débit 521 / 571 · Crédit 162.",
+    },
+    "remboursement_emprunt": {
+        "principe": (
+            "Le remboursement d'un emprunt diminue une dette : le passif baisse au débit et la "
+            "trésorerie baisse au crédit."
+        ),
+        "etapes": [
+            "Débiter le compte 162 pour la part de capital remboursée.",
+            "Créditer la banque ou la caisse pour le décaissement.",
+            "Séparer les intérêts (compte 671) du capital remboursé.",
+        ],
+        "regle": "Débit 162 · Crédit 521 / 571.",
+    },
+    "apport_capital": {
+        "principe": (
+            "Un apport en capital augmente les capitaux propres : le passif augmente au crédit. "
+            "La trésorerie ou le bien apporté augmente au débit."
+        ),
+        "etapes": [
+            "Débiter le compte d'actif reçu (521, 571, 2xx…).",
+            "Créditer le compte 101 Capital social.",
+            "Vérifier les statuts et le procès-verbal d'augmentation de capital.",
+        ],
+        "regle": "Débit 521 / 571 / 2xx · Crédit 101.",
+    },
 }
 
 PRINCIPES_SYSCOHADA = [
@@ -395,4 +525,9 @@ TYPES_LIBELLES = {
     "virement_banque_caisse": "Virement banque → caisse",
     "paiement_loyer": "Paiement de loyer",
     "paiement_salaire": "Paiement des salaires",
+    "charge_diverse": "Charge d'exploitation",
+    "produit_divers": "Produit divers",
+    "emprunt_recu": "Emprunt reçu",
+    "remboursement_emprunt": "Remboursement d'emprunt",
+    "apport_capital": "Apport en capital",
 }

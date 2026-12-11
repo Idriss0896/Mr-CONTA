@@ -18,6 +18,9 @@ export function Historique() {
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [dialogue, setDialogue] = useState<
+    { type: "exercice"; id: number; nom: string } | { type: "tout" } | null
+  >(null);
 
   const tries = useMemo(
     () => [...exercices].sort((a, b) => b.date_debut.localeCompare(a.date_debut)),
@@ -90,49 +93,49 @@ export function Historique() {
     if (!dossier) return;
     const cible = exercices.find((e) => e.id === id);
     const nom = cible?.libelle || `Exercice ${cible?.date_debut.slice(0, 4) ?? ""}`;
-    if (
-      !window.confirm(
-        `Supprimer définitivement « ${nom} » ? Toutes ses écritures et suggestions seront effacées.`,
-      )
-    ) {
-      return;
-    }
+    setDialogue(null);
     setErreur(null);
     setMessage(null);
+    setEnCours(true);
     try {
       await api.supprimerExercice(id);
       const restants = exercices.filter((e) => e.id !== id);
       await rafraichirExercices();
+      const verification = await api.exercices(dossier.id);
+      if (verification.some((e) => e.id === id)) {
+        throw new Error(
+          "La suppression n'a pas été confirmée par la base de données. Réessayez.",
+        );
+      }
       if (exercice?.id === id && restants.length > 0) {
         choisirExercice(restants[restants.length - 1].id);
       }
-      setMessage(`Exercice « ${nom} » supprimé.`);
+      setMessage(`Exercice « ${nom} » supprimé définitivement de la base.`);
     } catch (err) {
       setErreur(err instanceof Error ? err.message : "Suppression impossible.");
+    } finally {
+      setEnCours(false);
     }
   }
 
   async function effacerTout() {
     if (!dossier) return;
-    if (
-      !window.confirm(
-        "Effacer tout l'historique ? Tous les exercices sauf celui en cours seront supprimés. Cette action est irréversible.",
-      )
-    ) {
-      return;
-    }
+    setDialogue(null);
     setErreur(null);
     setMessage(null);
+    setEnCours(true);
     try {
       const res = await api.effacerHistorique(dossier.id, exercice?.id);
       await rafraichirExercices();
       setMessage(
         res.supprimes > 0
-          ? `${res.supprimes} exercice(s) supprimé(s) de l'historique.`
+          ? `${res.supprimes} exercice(s) supprimé(s) définitivement de la base.`
           : "Aucun ancien exercice à supprimer.",
       );
     } catch (err) {
       setErreur(err instanceof Error ? err.message : "Effacement impossible.");
+    } finally {
+      setEnCours(false);
     }
   }
 
@@ -157,8 +160,8 @@ export function Historique() {
 
       {exercices.length > 1 && (
         <div className="histo-barre">
-          <button className="btn btn-danger-ghost" type="button" onClick={effacerTout}>
-            🗑 Effacer l'historique
+          <button className="btn btn-danger-ghost" type="button" onClick={() => setDialogue({ type: "tout" })}>
+            Effacer l'historique
           </button>
           <span className="histo-barre-note">
             L'exercice en cours est conservé.
@@ -224,7 +227,7 @@ export function Historique() {
                   </div>
                 </div>
                 <div className="histo-badges">
-                  {actif && <span className="histo-badge actif">● En cours</span>}
+                  {actif && <span className="histo-badge actif">En cours</span>}
                   <span className="histo-badge">{e.statut}</span>
                 </div>
               </div>
@@ -264,16 +267,69 @@ export function Historique() {
                 <button
                   className="btn btn-danger-ghost"
                   type="button"
-                  onClick={() => supprimerExercice(e.id)}
+                  onClick={() =>
+                    setDialogue({
+                      type: "exercice",
+                      id: e.id,
+                      nom: e.libelle || `Exercice ${e.date_debut.slice(0, 4)}`,
+                    })
+                  }
                   title="Supprimer cet exercice"
                 >
-                  🗑 Supprimer
+                  Supprimer
                 </button>
               </div>
             </article>
           );
         })}
       </div>
+
+      {dialogue && (
+        <div
+          className="modale-fond"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setDialogue(null);
+          }}
+        >
+          <div className="modale" role="dialog" aria-modal="true" aria-labelledby="modale-titre">
+            <h2 id="modale-titre">
+              {dialogue.type === "tout"
+                ? "Effacer tout l'historique ?"
+                : "Supprimer cet exercice ?"}
+            </h2>
+            <p>
+              {dialogue.type === "tout" ? (
+                <>
+                  Tous les exercices sauf celui en cours seront effacés de la base de données,
+                  avec leurs écritures et suggestions. Cette action est irréversible.
+                </>
+              ) : (
+                <>
+                  L'exercice « {dialogue.nom} » et toutes ses écritures seront effacés
+                  définitivement de la base de données. Cette action est irréversible.
+                </>
+              )}
+            </p>
+            <div className="modale-actions">
+              <button className="btn btn-ghost" type="button" onClick={() => setDialogue(null)}>
+                Annuler
+              </button>
+              <button
+                className="btn btn-danger"
+                type="button"
+                disabled={enCours}
+                onClick={() => {
+                  if (dialogue.type === "tout") void effacerTout();
+                  else void supprimerExercice(dialogue.id);
+                }}
+              >
+                {enCours ? "Suppression…" : "Supprimer définitivement"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

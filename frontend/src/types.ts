@@ -109,6 +109,7 @@ export interface AssistantReply {
   reponse: string;
   intention: string;
   compte: Compte | null;
+  suggestions: string[];
 }
 
 export interface ReleveLigne {

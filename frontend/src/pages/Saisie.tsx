@@ -9,7 +9,12 @@ import { Logo } from "../components/Logo";
 
 const EXTENSIONS = ".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.pdf,.docx,.xlsx,.txt,.csv,.md";
 
-type Action = { label: string; to?: string; question?: string };
+type Action = {
+  label: string;
+  to?: string;
+  question?: string;
+  telecharger?: "excel" | "word" | "pdf";
+};
 
 type Message = {
   id: number;
@@ -25,7 +30,7 @@ function estUnExercice(texte: string) {
   const montant =
     /\b\d[\d\s.,]{2,}\s*(fcfa|f\s*cfa|francs?)\b/i.test(texte) || /\b\d{5,}\b/.test(texte);
   const vocabulaire =
-    /(achat|vente|r[eè]glement|encaiss|fournisseur|client|immobilisation|caisse|banque|salaire|loyer|emprunt|apport|facture)/i.test(
+    /(achat|ach[eè]t|acquisition|approvision|vente|vend|cession|c[eé]d|r[eè]glement|r[eè]gl[eé]|paiement|encaiss|recouvr|fournisseur|client|immobilisation|mat[eé]riel|caisse|banque|salaire|paie|loyer|emprunt|apport|capital|facture|remise|escompte|ristourne|rabais|honoraire|dotation|amortissement|provision|charge|produit|imp[oô]t|taxe|tva|assurance|publicit[eé]|entretien|transport|carburant|t[eé]l[eé]phone|internet)/i.test(
       texte,
     );
   return (date && (montant || vocabulaire)) || (montant && vocabulaire);
@@ -91,6 +96,11 @@ export function Saisie() {
             label: "Comment avez-vous fait ?",
             question: "Comment tu as fait cet exercice ? Explique-moi ta démarche.",
           },
+          { label: "Tableau d'imputation Excel", telecharger: "excel" },
+          { label: "Tableau d'imputation Word", telecharger: "word" },
+          { label: "Tableau d'imputation PDF", telecharger: "pdf" },
+          { label: "Vérifier la TVA", question: "Comment déclarer la TVA de cet exercice ?" },
+          { label: "Amortissements", question: "Comment calculer les amortissements de cet exercice ?" },
           { label: "Voir le bilan", to: "/bilan" },
           { label: "Ouvrir le journal", to: "/journal" },
           { label: "Rapprochement bancaire", to: "/rapprochement" },
@@ -100,6 +110,9 @@ export function Saisie() {
             label: "How did you do it?",
             question: "How did you process this exercise? Explain your method.",
           },
+          { label: "Posting table Excel", telecharger: "excel" },
+          { label: "Posting table Word", telecharger: "word" },
+          { label: "Posting table PDF", telecharger: "pdf" },
           { label: "View the balance sheet", to: "/bilan" },
           { label: "Open the journal", to: "/journal" },
           { label: "Bank reconciliation", to: "/rapprochement" },
@@ -114,14 +127,18 @@ export function Saisie() {
           `${res.ecritures_creees} écriture(s) enregistrée(s) au journal.` +
           (restantes > 0
             ? ` ${restantes} opération(s) demandent encore une précision.`
-            : " Tout est imputé selon le SYSCOHADA.") +
-          " Les écrans Bilan, Journal et Rapprochement afficheront uniquement cet exercice."
+            : " Tout est imputé et équilibré selon le SYSCOHADA.") +
+          " Le tableau d'imputation ci-dessous est exportable en Excel, Word et PDF. " +
+          "Je peux maintenant poursuivre avec le rapprochement bancaire, le contrôle de la TVA, " +
+          "les amortissements, le bilan ou les états financiers."
         : `I read ${source}: ${res.operations_detectees} operation(s) detected and ` +
           `${res.ecritures_creees} entry(ies) recorded in the journal.` +
           (restantes > 0
             ? ` ${restantes} operation(s) still need a clarification.`
-            : " Everything is posted under SYSCOHADA.") +
-          " The Balance sheet, Journal and Reconciliation screens will show this exercise only.";
+            : " Everything is posted and balanced under SYSCOHADA.") +
+          " The posting table below can be exported to Excel, Word and PDF. " +
+          "I can now continue with bank reconciliation, VAT control, depreciation, " +
+          "the balance sheet or the financial statements.";
     ajouter({ role: "agent", texte, resultat: res, actions: actionsImport() });
   }
 
@@ -129,6 +146,13 @@ export function Saisie() {
     const texte = (texteForce ?? saisie).trim();
     if (!texte || occupeGlobal || !pret) return;
     setSaisie("");
+    const historique = [
+      ...messages.slice(-12).map((m) => ({
+        role: m.role === "user" ? "user" : "assistant",
+        texte: m.texte,
+      })),
+      { role: "user", texte },
+    ];
     ajouter({ role: "user", texte });
     setOccupe(true);
 
@@ -142,7 +166,11 @@ export function Saisie() {
         );
         traiterImport(res, langue === "fr" ? "votre exercice" : "your exercise");
       } else {
-        const rep = await api.assistant(texte, dossier!.id, exercice!.id);
+        const rep = await api.assistant(texte, dossier!.id, exercice!.id, historique);
+        const actions: Action[] = (rep.suggestions ?? []).map((suggestion) => ({
+          label: suggestion,
+          question: suggestion,
+        }));
         let action: Action | undefined;
         if (rep.intention === "bilan")
           action =
@@ -164,7 +192,8 @@ export function Saisie() {
             langue === "fr"
               ? { label: "Consulter le plan comptable", to: "/plan" }
               : { label: "Browse the chart of accounts", to: "/plan" };
-        ajouter({ role: "agent", texte: rep.reponse, actions: action ? [action] : [] });
+        if (action && !actions.some((a) => a.label === action!.label)) actions.push(action);
+        ajouter({ role: "agent", texte: rep.reponse, actions });
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : t.erreurDemande;
@@ -233,13 +262,7 @@ export function Saisie() {
     <div className={conversation ? "accueil accueil-conversation" : "accueil"}>
       {!conversation && (
         <section className="accueil-hero">
-          <div className="hero-particules" aria-hidden="true">
-            <span className="particule p1">📄</span>
-            <span className="particule p2">✨</span>
-            <span className="particule p3">📊</span>
-            <span className="particule p4">🏦</span>
-          </div>
-          <span className="sur-titre">{langue === "fr" ? "✨ VOTRE COMPTABLE AUGMENTÉ" : "✨ YOUR AUGMENTED ACCOUNTANT"}</span>
+          <span className="sur-titre">{langue === "fr" ? "VOTRE COMPTABLE AUGMENTÉ" : "YOUR AUGMENTED ACCOUNTANT"}</span>
           <h1>{t.titre}</h1>
           <p className="accueil-accroche">{t.accroche}</p>
           <div className="accueil-points">
@@ -382,7 +405,13 @@ export function Saisie() {
                           className="btn btn-ghost"
                           type="button"
                           onClick={() => {
-                            if (action.question) void envoyer(action.question);
+                            if (action.telecharger) {
+                              window.open(
+                                api.urlExport(action.telecharger, dossier?.id, exercice?.id),
+                                "_blank",
+                                "noopener",
+                              );
+                            } else if (action.question) void envoyer(action.question);
                             else if (action.to) navigate(action.to);
                           }}
                         >
@@ -401,10 +430,8 @@ export function Saisie() {
               <span className="chat-avatar">
                 <Logo size={34} />
               </span>
-              <div className="chat-bulle chat-bulle-agent chat-ecrit">
-                <span />
-                <span />
-                <span />
+              <div className="chat-bulle chat-bulle-agent chat-attente">
+                {langue === "fr" ? "MR CONTA analyse votre demande…" : "MR CONTA is analysing your request…"}
               </div>
             </div>
           )}

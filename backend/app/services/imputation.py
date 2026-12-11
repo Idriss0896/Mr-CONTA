@@ -37,21 +37,29 @@ def _regle(db: Session, code_type: str) -> dict:
 
 
 def _journal(code_type: str, moyen: str | None, defaut: str) -> str:
-    if code_type.startswith("achat"):
+    if code_type.startswith("achat") or code_type == "charge_diverse":
         if moyen == "credit":
             return "ACH"
         if moyen == "caisse":
             return "CAI"
         if moyen in ("banque", "mobile"):
             return "BQ"
-    if code_type.startswith("vente"):
+    if code_type.startswith("vente") or code_type == "produit_divers":
         if moyen == "credit":
             return "VTE"
         if moyen == "caisse":
             return "CAI"
         if moyen in ("banque", "mobile"):
             return "BQ"
-    if code_type in ("reglement_fournisseur", "reglement_immobilisation", "encaissement_client", "paiement_loyer", "paiement_salaire"):
+    if code_type in (
+        "reglement_fournisseur",
+        "reglement_immobilisation",
+        "encaissement_client",
+        "paiement_loyer",
+        "paiement_salaire",
+        "emprunt_recu",
+        "remboursement_emprunt",
+    ):
         return "CAI" if moyen == "caisse" else "BQ"
     if code_type == "virement_banque_caisse":
         return "BQ"
@@ -217,8 +225,8 @@ def generer_suggestion(db: Session, dossier: Dossier, exercice: Exercice, payloa
     journal = _journal(a.type_operation, moyen, regle["journal_code"])
 
     # Détermination des comptes de contrepartie.
-    debit_token = regle["compte_debit"]
-    credit_token = regle["compte_credit"]
+    debit_token = a.compte_debit or regle["compte_debit"]
+    credit_token = a.compte_credit or regle["compte_credit"]
     if debit_token.startswith("PAIEMENT_OU_CLIENT") and not COMPTE_PAIEMENT.get(moyen or ""):
         debit_token = _compte_tiers(db, dossier.id, a.tiers, a.type_operation, "411")
     if credit_token.startswith("PAIEMENT_OU_FOURNISSEUR_IMMO") and not COMPTE_PAIEMENT.get(moyen or ""):
@@ -231,10 +239,25 @@ def generer_suggestion(db: Session, dossier: Dossier, exercice: Exercice, payloa
     compte_debit = _resoudre(debit_token, moyen)
     compte_credit = _resoudre(credit_token, moyen)
 
-    # Montant HT / TVA / TTC.
+    # Montant HT / TVA / TTC. Une remise explicite est retirée du montant principal.
+    lignes: list[dict] = []
+    notes: list[str] = []
     montant = Decimal(a.montant).quantize(CENT, rounding=ROUND_HALF_UP)
+    if a.remise and a.remise > 0 and a.remise < montant:
+        montant = (montant - a.remise).quantize(CENT, rounding=ROUND_HALF_UP)
+        notes.append(f"Remise de {_fmt(a.remise)} FCFA déduite du montant.")
     appliquer_tva = payload.appliquer_tva if payload.appliquer_tva is not None else dossier.tva_automatique
-    if a.type_operation not in ("achat_marchandises", "achat_matieres", "achat_fournitures", "achat_services", "achat_immobilisation", "vente_marchandises", "vente_services"):
+    if a.type_operation not in (
+        "achat_marchandises",
+        "achat_matieres",
+        "achat_fournitures",
+        "achat_services",
+        "achat_immobilisation",
+        "charge_diverse",
+        "vente_marchandises",
+        "vente_services",
+        "produit_divers",
+    ):
         appliquer_tva = False
     taux = Decimal(payload.taux_tva if payload.taux_tva is not None else dossier.taux_tva_defaut)
     tva = Decimal(0)
@@ -248,19 +271,17 @@ def generer_suggestion(db: Session, dossier: Dossier, exercice: Exercice, payloa
             ht = montant
 
     total = ht + tva
-    lignes: list[dict] = []
-    notes: list[str] = []
     ordre = 0
     # Pour une vente, la contrepartie (trésorerie/client) est débitée du TTC et le
     # produit est crédité du HT. Pour un achat, c'est l'inverse.
-    est_vente = a.type_operation.startswith("vente")
+    est_vente = a.type_operation.startswith("vente") or a.type_operation == "produit_divers"
     montant_premiere_ligne = total if est_vente else ht
     montant_derniere_ligne = ht if est_vente else total
     l, c_debit = _ligne(db, compte_debit, "", montant_premiere_ligne, Decimal(0), ordre, notes)
     lignes.append(l)
     ordre += 1
     if tva > 0:
-        if a.type_operation.startswith("vente"):
+        if est_vente:
             num_tva = regle.get("compte_tva_credit") or "443"
             l, _ = _ligne(db, num_tva, "TVA facturée", Decimal(0), tva, ordre, notes)
         else:

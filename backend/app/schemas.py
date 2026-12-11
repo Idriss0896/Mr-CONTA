@@ -116,12 +116,14 @@ class AssistantIn(BaseModel):
     message: str
     dossier_id: int | None = None
     exercice_id: int | None = None
+    historique: list[dict] = []
 
 
 class AssistantOut(BaseModel):
     reponse: str
     intention: str = "message"
     compte: CompteOut | None = None
+    suggestions: list[str] = []
 
 
 class ReleveLigneOut(BaseModel):

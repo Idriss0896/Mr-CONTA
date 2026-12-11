@@ -187,14 +187,13 @@ export function Layout() {
             </div>
             <p>{t.piedMarque}</p>
             <span className="pied-signature">
-              <span className="pied-point" aria-hidden="true" />
               {t.piedSignature}
             </span>
           </div>
 
           <div className="pied-colonne">
             <h4>
-              <span aria-hidden="true">✨</span> {t.piedTitre1}
+              {t.piedTitre1}
             </h4>
             {t.pied1.map((item) => (
               <span key={item}>{item}</span>
@@ -203,7 +202,7 @@ export function Layout() {
 
           <div className="pied-colonne">
             <h4>
-              <span aria-hidden="true">📚</span> {t.piedTitre2}
+              {t.piedTitre2}
             </h4>
             {t.pied2.map((item) => (
               <span key={item}>{item}</span>
@@ -212,7 +211,7 @@ export function Layout() {
 
           <div className="pied-colonne">
             <h4>
-              <span aria-hidden="true">🛡️</span> {t.piedTitre3}
+              {t.piedTitre3}
             </h4>
             {t.pied3.map((item) => (
               <span key={item}>{item}</span>

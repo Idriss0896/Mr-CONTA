@@ -214,6 +214,46 @@ def exporter_excel(db: Session, dossier: Dossier, exercice: Exercice) -> bytes:
     for i, largeur in enumerate(largeurs, start=1):
         ws.column_dimensions[get_column_letter(i)].width = largeur
 
+    # Feuille Tableau d'imputation (compte, libellé, débit, crédit)
+    wi = wb.create_sheet("Imputation")
+    wi.merge_cells("A1:E1")
+    wi["A1"] = "MR CONTA — Tableau d'imputation"
+    wi["A1"].font = Font(bold=True, size=16, color=vert_fonce)
+    wi.merge_cells("A2:E2")
+    wi["A2"] = (
+        f"{dossier.raison_sociale} · {_nom_exercice(exercice)} — "
+        "n° compte, libellé, débit, crédit"
+    )
+    wi["A2"].font = Font(size=10, color="5C6F77")
+    entete(wi, ["Date", "N° compte", "Libellé", "Débit", "Crédit"], 4)
+    ligne = 5
+    for e in ecritures:
+        for l in e.lignes:
+            valeurs = [
+                _date_fr(e.date_operation),
+                l.compte_numero,
+                f"{l.libelle} — {e.libelle}",
+                _nombre(l.debit),
+                _nombre(l.credit),
+            ]
+            for col, valeur in enumerate(valeurs, start=1):
+                c = wi.cell(row=ligne, column=col, value=valeur)
+                c.border = Border(bottom=bord)
+                c.alignment = Alignment(vertical="top", wrap_text=col == 3)
+                if col in (4, 5):
+                    c.number_format = '#,##0 "FCFA"'
+                    c.alignment = Alignment(horizontal="right")
+            ligne += 1
+    wi.cell(row=ligne, column=3, value="TOTAL").font = Font(bold=True)
+    for col in (4, 5):
+        c = wi.cell(row=ligne, column=col, value=_nombre(bilan.total_passif))
+        c.font = Font(bold=True, color=vert_fonce)
+        c.number_format = '#,##0 "FCFA"'
+        c.fill = PatternFill("solid", fgColor=clair)
+    wi.freeze_panes = "A5"
+    for i, largeur in enumerate([12, 14, 52, 18, 18], start=1):
+        wi.column_dimensions[get_column_letter(i)].width = largeur
+
     # Feuille Bilan
     wbilan = wb.create_sheet("Bilan")
     wbilan.merge_cells("A1:E1")
@@ -314,10 +354,10 @@ def exporter_word(db: Session, dossier: Dossier, exercice: Exercice) -> bytes:
     for etape in etapes:
         doc.add_paragraph(etape, style="List Number")
 
-    doc.add_heading("Journal comptable", level=1)
+    doc.add_heading("Tableau d'imputation et journal", level=1)
     table = doc.add_table(rows=1, cols=6)
     table.style = "Table Grid"
-    entetes = ["Date", "Journal", "Libellé", "Compte", "Débit", "Crédit"]
+    entetes = ["Date", "N° compte", "Libellé", "Journal", "Débit", "Crédit"]
     for i, texte in enumerate(entetes):
         cellule = table.rows[0].cells[i]
         cellule.text = texte
@@ -328,16 +368,16 @@ def exporter_word(db: Session, dossier: Dossier, exercice: Exercice) -> bytes:
             cellules = table.add_row().cells
             valeurs = [
                 _date_fr(e.date_operation),
+                l.compte_numero,
+                f"{l.libelle} — {e.libelle}",
                 e.journal_code,
-                e.libelle,
-                f"{l.compte_numero} {l.libelle}",
                 _fmt(l.debit) if _nombre(l.debit) > 0 else "—",
                 _fmt(l.credit) if _nombre(l.credit) > 0 else "—",
             ]
             for i, valeur in enumerate(valeurs):
                 cellules[i].text = valeur
     total_row = table.add_row().cells
-    total_row[3].text = "TOTAL"
+    total_row[2].text = "TOTAL"
     total_row[4].text = _fmt(bilan.total_passif)
     total_row[5].text = _fmt(bilan.total_passif)
     for cellule in total_row:
@@ -395,9 +435,9 @@ def exporter_pdf(db: Session, dossier: Dossier, exercice: Exercice) -> bytes:
             lignes_journal.append(
                 "<tr>"
                 f"<td>{e(_date_fr(ecriture.date_operation))}</td>"
+                f"<td>{e(l.compte_numero)}</td>"
+                f"<td>{e(l.libelle)} — {e(ecriture.libelle)}</td>"
                 f"<td>{e(ecriture.journal_code)}</td>"
-                f"<td>{e(ecriture.libelle)}</td>"
-                f"<td>{e(l.compte_numero)} {e(l.libelle)}</td>"
                 f"<td class='num'>{e(_fmt(l.debit)) if _nombre(l.debit) > 0 else '—'}</td>"
                 f"<td class='num'>{e(_fmt(l.credit)) if _nombre(l.credit) > 0 else '—'}</td>"
                 "</tr>"
@@ -446,8 +486,8 @@ def exporter_pdf(db: Session, dossier: Dossier, exercice: Exercice) -> bytes:
     du {e(_date_fr(exercice.date_debut))} au {e(_date_fr(exercice.date_fin))}</div>
   <h2>Comment j'ai traité cet exercice</h2>
   <ol>{etapes_html}</ol>
-  <h2>Journal comptable</h2>
-  <table><thead><tr><th>Date</th><th>Journal</th><th>Libellé</th><th>Compte</th>
+  <h2>Tableau d'imputation et journal</h2>
+  <table><thead><tr><th>Date</th><th>N° compte</th><th>Libellé</th><th>Journal</th>
     <th class="num">Débit</th><th class="num">Crédit</th></tr></thead>
     <tbody>{''.join(lignes_journal)}</tbody></table>
   <h2>Bilan de l'exercice</h2>
