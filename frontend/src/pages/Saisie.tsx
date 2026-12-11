@@ -150,7 +150,7 @@ export function Saisie() {
 
   async function envoyer(texteForce?: string) {
     const texte = (texteForce ?? saisie).trim();
-    if (!texte || occupeGlobal || !pret) return;
+    if (!texte || occupeGlobal) return;
     setSaisie("");
     const historique = [
       ...messages.slice(-12).map((m) => ({
@@ -214,7 +214,7 @@ export function Saisie() {
   }
 
   async function importer(fichier: File) {
-    if (!pret || occupeGlobal) return;
+    if (occupeGlobal) return;
     ajouter({
       role: "user",
       texte:
@@ -340,7 +340,6 @@ export function Saisie() {
             className="compose-fichier"
             type="button"
             title={t.importer}
-            disabled={importEnCours || !pret}
             onClick={() => fichierRef.current?.click()}
           >
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
