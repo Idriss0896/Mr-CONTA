@@ -20,9 +20,10 @@ const RACINE_API = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 const BASE = `${RACINE_API}/api`;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const { headers, ...reste } = init ?? {};
   const reponse = await fetch(BASE + path, {
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-    ...init,
+    ...reste,
+    headers: { "Content-Type": "application/json", ...(headers ?? {}) },
   });
   if (!reponse.ok) {
     let message = `Erreur ${reponse.status}`;
@@ -62,12 +63,14 @@ export const api = {
   supprimerExercice: (exerciceId: number) =>
     request<{ statut: string; exercice_id: number }>(`/exercices/${exerciceId}`, {
       method: "DELETE",
+      headers: { "X-Confirmation": "supprimer" },
     }),
   effacerHistorique: (dossierId: number, conserverId?: number) => {
     const params = new URLSearchParams({ dossier_id: String(dossierId) });
     if (conserverId) params.set("conserver_id", String(conserverId));
     return request<{ statut: string; supprimes: number }>(`/exercices?${params}`, {
       method: "DELETE",
+      headers: { "X-Confirmation": "supprimer" },
     });
   },
   urlExport: (

@@ -6,10 +6,11 @@ import re
 from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..db import get_db
 from ..models import (
     Dossier,
@@ -327,9 +328,21 @@ def _supprimer_donnees_exercice(db: Session, exercice: Exercice) -> None:
     db.execute(delete(Suggestion).where(Suggestion.exercice_id == exercice.id))
 
 
+def _exiger_confirmation(request: Request) -> None:
+    """Protège les suppressions contre les appels accidentels ou forgés."""
+    if request.headers.get("X-Confirmation") != "supprimer":
+        raise HTTPException(
+            428,
+            "Confirmation requise pour supprimer définitivement des données.",
+        )
+
+
 @router.delete("/exercices/{exercice_id}")
-def supprimer_exercice(exercice_id: int, db: Session = Depends(get_db)) -> dict:
+def supprimer_exercice(
+    exercice_id: int, request: Request, db: Session = Depends(get_db)
+) -> dict:
     """Supprime un exercice et toutes ses écritures. Le dernier exercice est protégé."""
+    _exiger_confirmation(request)
     exercice = db.get(Exercice, exercice_id)
     if exercice is None:
         raise HTTPException(404, "Exercice introuvable.")
@@ -351,11 +364,13 @@ def supprimer_exercice(exercice_id: int, db: Session = Depends(get_db)) -> dict:
 
 @router.delete("/exercices")
 def effacer_historique(
+    request: Request,
     dossier_id: int | None = None,
     conserver_id: int | None = None,
     db: Session = Depends(get_db),
 ) -> dict:
     """Efface les anciens exercices du dossier en conservant l'exercice indiqué."""
+    _exiger_confirmation(request)
     dossier = _dossier(db, dossier_id)
     exercices = list(db.scalars(select(Exercice).where(Exercice.dossier_id == dossier.id)))
     if len(exercices) <= 1:
@@ -489,7 +504,13 @@ async def importer_fichier(
 ) -> ImportOut:
     dossier = _dossier(db, dossier_id)
     exercice = _exercice(db, dossier, exercice_id)
-    data = await fichier.read()
+    limite = settings.taille_max_fichier_mo * 1024 * 1024
+    data = await fichier.read(limite + 1)
+    if len(data) > limite:
+        raise HTTPException(
+            413,
+            f"Fichier trop volumineux. Limite : {settings.taille_max_fichier_mo} Mo.",
+        )
     try:
         extraction = extraire_texte(fichier.filename or "fichier", data)
     except ExtractionErreur as exc:
@@ -573,7 +594,13 @@ async def rapprochement_fichier(
 ) -> RapprochementOut:
     dossier = _dossier(db, dossier_id)
     exercice = _exercice(db, dossier, exercice_id)
-    data_fichier = await fichier.read()
+    limite = settings.taille_max_fichier_mo * 1024 * 1024
+    data_fichier = await fichier.read(limite + 1)
+    if len(data_fichier) > limite:
+        raise HTTPException(
+            413,
+            f"Fichier trop volumineux. Limite : {settings.taille_max_fichier_mo} Mo.",
+        )
     try:
         extraction = extraire_texte(fichier.filename or "releve", data_fichier)
     except ExtractionErreur as exc:

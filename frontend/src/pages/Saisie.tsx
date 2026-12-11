@@ -21,6 +21,7 @@ type Message = {
   id: number;
   role: "user" | "agent";
   texte: string;
+  heure?: string;
   resultat?: ImportResult;
   actions?: Action[];
   erreur?: boolean;
@@ -37,6 +38,10 @@ function estUnExercice(texte: string) {
   return (date && (montant || vocabulaire)) || (montant && vocabulaire);
 }
 
+function maintenant() {
+  return new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+}
+
 export function Saisie() {
   const { dossier, exercice, langue } = useApp();
   const navigate = useNavigate();
@@ -51,7 +56,7 @@ export function Saisie() {
         /* conversation illisible : on repart de l'accueil */
       }
     }
-    return [{ id: 1, role: "agent", texte: textes[langue].bonjour }];
+    return [{ id: 1, role: "agent", texte: textes[langue].bonjour, heure: maintenant() }];
   });
   const [saisie, setSaisie] = useState("");
   const [occupe, setOccupe] = useState(false);
@@ -71,7 +76,7 @@ export function Saisie() {
 
   useEffect(() => {
     if (messages.length === 1) {
-      setMessages([{ id: 1, role: "agent", texte: t.bonjour }]);
+      setMessages([{ id: 1, role: "agent", texte: t.bonjour, heure: maintenant() }]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [langue]);
@@ -86,7 +91,7 @@ export function Saisie() {
 
   function ajouter(message: Omit<Message, "id">) {
     const id = compteur.current++;
-    setMessages((liste) => [...liste, { ...message, id }]);
+    setMessages((liste) => [...liste, { heure: maintenant(), ...message, id }]);
     return id;
   }
 
@@ -255,7 +260,7 @@ export function Saisie() {
   function nouvelleConversation() {
     setSaisie("");
     compteur.current = 2;
-    setMessages([{ id: 1, role: "agent", texte: t.nouvelleConversation }]);
+    setMessages([{ id: 1, role: "agent", texte: t.nouvelleConversation, heure: maintenant() }]);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -266,12 +271,18 @@ export function Saisie() {
           <span className="sur-titre">{langue === "fr" ? "VOTRE COMPTABLE AUGMENTÉ" : "YOUR AUGMENTED ACCOUNTANT"}</span>
           <h1>{t.titre}</h1>
           <p className="accueil-accroche">{t.accroche}</p>
-          <div className="accueil-points">
-            {t.points.map((point) => (
-              <span className="accueil-point" key={point}>
-                {point}
-              </span>
-            ))}
+          <div className="accueil-atouts">
+            {t.points.map((point) => {
+              const [icone, ...reste] = point.split(" ");
+              return (
+                <div className="accueil-atout" key={point}>
+                  <span className="accueil-atout-icone" aria-hidden="true">
+                    {icone}
+                  </span>
+                  <span className="accueil-atout-texte">{reste.join(" ")}</span>
+                </div>
+              );
+            })}
           </div>
           <div className="accueil-garanties">
             {t.garanties.map((garantie) => (
@@ -282,6 +293,19 @@ export function Saisie() {
       )}
 
       {!pret && <div className="alerte">Aucun dossier ou exercice disponible.</div>}
+
+      {pret && (
+        <div className="contexte-exercice">
+          <span className="contexte-pastille">Dossier</span>
+          <strong>{dossier?.raison_sociale}</strong>
+          <span className="contexte-sep" aria-hidden="true" />
+          <span className="contexte-pastille">Exercice</span>
+          <strong>{exercice?.libelle}</strong>
+          <button type="button" className="contexte-changer" onClick={() => navigate("/historique")}>
+            Changer
+          </button>
+        </div>
+      )}
 
       <form
         className={survol ? "compose survol" : "compose"}
@@ -296,6 +320,12 @@ export function Saisie() {
         onDragLeave={() => setSurvol(false)}
         onDrop={surDepot}
       >
+        <div className="compose-entete">
+          <span>{langue === "fr" ? "Parlez à MR CONTA comme à un comptable" : "Talk to MR CONTA like an accountant"}</span>
+          <span className="compose-raccourci">
+            {langue === "fr" ? "Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne" : "Enter to send · Shift+Enter for a new line"}
+          </span>
+        </div>
         <textarea
           rows={2}
           value={saisie}
@@ -356,7 +386,10 @@ export function Saisie() {
               onClick={() => void envoyer(s)}
               disabled={!pret || occupeGlobal}
             >
-              {s}
+              <span>{s}</span>
+              <span className="puce-fleche" aria-hidden="true">
+                →
+              </span>
             </button>
           ))}
           <button
@@ -371,10 +404,39 @@ export function Saisie() {
 
       {conversation && (
         <section className="chat-fil" aria-live="polite">
+          <div className="chat-entete">
+            <div className="chat-entete-id">
+              <span className="chat-entete-logo">
+                <Logo size={40} />
+              </span>
+              <div>
+                <strong>MR CONTA</strong>
+                <span>
+                  {dossier?.raison_sociale ?? "SYSCOHADA"}
+                  {exercice ? ` · ${exercice.libelle}` : ""}
+                </span>
+              </div>
+            </div>
+            <button type="button" className="chat-nouveau" onClick={nouvelleConversation}>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 5v14M5 12h14"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+              {t.nouvelle}
+            </button>
+          </div>
+
           {messages.map((message) =>
             message.role === "user" ? (
               <div className="chat-ligne chat-ligne-user" key={message.id}>
-                <div className="chat-bulle chat-bulle-user">{message.texte}</div>
+                <div className="chat-bloc-user">
+                  <div className="chat-bulle chat-bulle-user">{message.texte}</div>
+                  {message.heure && <time className="chat-heure chat-heure-user">{message.heure}</time>}
+                </div>
               </div>
             ) : (
               <div className="chat-ligne chat-ligne-agent" key={message.id}>
@@ -382,6 +444,10 @@ export function Saisie() {
                   <Logo size={34} />
                 </span>
                 <div className="chat-contenu-agent">
+                  <div className="chat-meta">
+                    <strong>MR CONTA</strong>
+                    {message.heure && <time>{message.heure}</time>}
+                  </div>
                   <div
                     className={
                       message.erreur ? "chat-bulle chat-bulle-agent erreur" : "chat-bulle chat-bulle-agent"
@@ -431,8 +497,14 @@ export function Saisie() {
               <span className="chat-avatar">
                 <Logo size={34} />
               </span>
-              <div className="chat-bulle chat-bulle-agent chat-attente">
-                {langue === "fr" ? "MR CONTA analyse votre demande…" : "MR CONTA is analysing your request…"}
+              <div className="chat-attente-bloc">
+                <div className="chat-meta">
+                  <strong>MR CONTA</strong>
+                  <span className="chat-attente-statut">en train de répondre</span>
+                </div>
+                <div className="chat-bulle chat-bulle-agent chat-attente">
+                  {langue === "fr" ? "J'analyse votre demande…" : "Analysing your request…"}
+                </div>
               </div>
             </div>
           )}
@@ -442,12 +514,6 @@ export function Saisie() {
       )}
 
       <p className="accueil-note">{t.note}</p>
-
-      {conversation && (
-        <button className="btn btn-ghost accueil-nouvelle" type="button" onClick={nouvelleConversation}>
-          {t.nouvelle}
-        </button>
-      )}
     </div>
   );
 }

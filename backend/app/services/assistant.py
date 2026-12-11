@@ -46,6 +46,306 @@ ROLE_CLASSE = {
     9: "Le compte sert au suivi analytique et aux engagements.",
 }
 
+# Petits dictionnaires de définitions : ils permettent de répondre aux
+# questions de vocabulaire (« que veut dire tiers ? », « c'est quoi le débit ? »)
+# sans interroger la base et sans renvoyer une réponse générique.
+LEXIQUE: dict[str, tuple[str, str]] = {
+    "tiers": (
+        "Tiers",
+        "Un tiers est une personne physique ou morale extérieure à l'entreprise mais "
+        "en relation avec elle : clients, fournisseurs, État, personnel, banques, "
+        "associés.\n"
+        "• 401 Fournisseurs : dettes envers les fournisseurs.\n"
+        "• 411 Clients : créances sur les clients.\n"
+        "• 42 Personnel : salaires et avances.\n"
+        "• 43 Organismes sociaux, 44 État : cotisations, impôts et TVA.\n\n"
+        "Quand je dis « le sens dépend du tiers », cela veut dire qu'un compte de "
+        "tiers peut être à l'actif ou au passif selon la situation : une créance sur "
+        "un client se débite (le client nous doit), une dette envers un fournisseur "
+        "se crédite (nous lui devons). Le compte 401 est donc normalement créditeur, "
+        "tandis que le 411 est normalement débiteur.",
+    ),
+    "creance": (
+        "Créance",
+        "Une créance est une somme qu'un tiers doit à l'entreprise, le plus souvent "
+        "un client qui n'a pas encore payé. Elle figure à l'actif et se comptabilise "
+        "au débit du compte 411 Clients. Quand le client règle, on crédite le 411 et "
+        "on débite la banque (521) ou la caisse (571). Une créance impayée peut "
+        "devenir douteuse et être dépréciée (débit 6817, crédit 491).",
+    ),
+    "dette": (
+        "Dette",
+        "Une dette est une somme que l'entreprise doit à un tiers : fournisseur, "
+        "banque, État, personnel. Elle figure au passif et se comptabilise au crédit "
+        "du compte concerné (401 Fournisseurs, 162 Emprunts, 442 État…). Au règlement, "
+        "on débite la dette et on crédite la banque ou la caisse.",
+    ),
+    "solde": (
+        "Solde",
+        "Le solde d'un compte est la différence entre le total des débits et le total "
+        "des crédits. S'il est positif, le compte est débiteur ; s'il est négatif, il "
+        "est créditeur. Le solde permet de savoir ce que l'entreprise possède, doit ou "
+        "a consommé sur un compte donné.",
+    ),
+    "piece comptable": (
+        "Pièce comptable",
+        "Une pièce comptable est le justificatif d'une écriture : facture, reçu, "
+        "relevé bancaire, bulletin de paie, contrat. Elle doit être datée, identifiée "
+        "et conservée pour justifier chaque enregistrement.",
+    ),
+    "compte": (
+        "Compte",
+        "Un compte est un cadre de classement qui regroupe les mouvements de même "
+        "nature (clients, banque, ventes, salaires…). Il porte un numéro SYSCOHADA "
+        "(par exemple 401, 521, 701), un intitulé, et se présente en deux colonnes : "
+        "débit à gauche, crédit à droite.",
+    ),
+    "debit": (
+        "Débit",
+        "Le débit est la colonne de gauche d'un compte. On y enregistre :\n"
+        "• l'augmentation d'un actif (banque, caisse, stock, immobilisation) ;\n"
+        "• l'augmentation d'une charge (achat, loyer, salaire) ;\n"
+        "• la diminution d'une dette ou d'un produit.\n"
+        "Exemple : un achat de marchandises de 100 000 FCFA débite le compte 601.",
+    ),
+    "credit": (
+        "Crédit",
+        "Le crédit est la colonne de droite d'un compte. On y enregistre :\n"
+        "• l'augmentation d'un passif (dette fournisseur, emprunt, capital) ;\n"
+        "• l'augmentation d'un produit (vente, subvention) ;\n"
+        "• la diminution d'un actif (sortie de banque, de caisse).\n"
+        "Exemple : une vente de 100 000 FCFA crédite le compte 701.",
+    ),
+    "sens normal": (
+        "Sens normal",
+        "Le sens normal est le côté où le compte augmente habituellement : débit "
+        "pour un actif ou une charge, crédit pour un passif ou un produit. Ce n'est "
+        "pas une obligation : un compte peut avoir un solde contraire (un client "
+        "créditeur, une banque créditrice) selon les opérations.",
+    ),
+    "mouvementable": (
+        "Compte mouvementable",
+        "Un compte mouvementable peut être utilisé directement dans une écriture. "
+        "Un compte de regroupement (par exemple 40, 41, 44 ou 6) sert seulement à "
+        "classer : on utilise ses sous-comptes (401, 411, 445, 601…).",
+    ),
+    "compte de bilan": (
+        "Compte de bilan",
+        "Un compte de bilan figure à l'actif ou au passif : classes 1 à 5. Il décrit "
+        "le patrimoine (immobilisations, stocks, clients, banque, capital, dettes). "
+        "Son solde est reporté à l'exercice suivant.",
+    ),
+    "compte de gestion": (
+        "Compte de gestion",
+        "Un compte de gestion enregistre les charges (classe 6) et les produits "
+        "(classe 7) de l'exercice. Il sert à calculer le résultat et repart à zéro "
+        "à la clôture.",
+    ),
+    "actif": (
+        "Actif",
+        "L'actif regroupe ce que l'entreprise possède ou ce qui lui est dû : "
+        "immobilisations, stocks, créances clients, banque, caisse. Il se présente "
+        "en haut du bilan, du plus durable au plus liquide.",
+    ),
+    "passif": (
+        "Passif",
+        "Le passif regroupe les ressources qui financent l'actif : capitaux propres "
+        "(capital, réserves, résultat) et dettes (fournisseurs, emprunts, État, "
+        "personnel).",
+    ),
+    "resultat": (
+        "Résultat",
+        "Le résultat est la différence entre les produits (classe 7) et les charges "
+        "(classe 6). Un résultat positif est un bénéfice, un résultat négatif une "
+        "perte. Il augmente les capitaux propres au passif du bilan.",
+    ),
+    "bilan": (
+        "Bilan",
+        "Le bilan est une photographie du patrimoine à la clôture : à l'actif ce que "
+        "l'entreprise possède, au passif ce qu'elle doit et les capitaux propres. "
+        "Total actif = total passif.",
+    ),
+    "journal": (
+        "Journal",
+        "Le journal est le registre chronologique de toutes les écritures. Chaque "
+        "ligne indique la date, le compte, le libellé, le débit et le crédit. Le "
+        "total des débits doit toujours égaler le total des crédits.",
+    ),
+    "grand livre": (
+        "Grand livre",
+        "Le grand livre reprend les écritures compte par compte. Il permet de "
+        "connaître le détail et le solde de chaque compte, puis de préparer la "
+        "balance.",
+    ),
+    "balance": (
+        "Balance",
+        "La balance liste tous les comptes avec leur total débit, leur total crédit "
+        "et leur solde. Elle vérifie l'équilibre général de la comptabilité avant "
+        "les états financiers.",
+    ),
+    "lettrage": (
+        "Lettrage",
+        "Le lettrage consiste à rapprocher une facture et son règlement pour marquer "
+        "qu'ils se compensent. Il permet de repérer les factures impayées et de "
+        "justifier le solde des comptes clients ou fournisseurs.",
+    ),
+    "rapprochement bancaire": (
+        "Rapprochement bancaire",
+        "Le rapprochement bancaire compare le solde du compte 521 en comptabilité "
+        "avec le relevé de la banque. On identifie les opérations non encore "
+        "enregistrées (frais bancaires, virements en attente, chèques non encaissés) "
+        "et on explique l'écart.",
+    ),
+    "tva collectee": (
+        "TVA collectée",
+        "La TVA collectée est celle facturée aux clients sur les ventes. Elle est "
+        "enregistrée au crédit du compte 443 et reversée à l'État après déduction de "
+        "la TVA récupérable.",
+    ),
+    "tva deductible": (
+        "TVA déductible",
+        "La TVA déductible est celle payée sur les achats et charges. Elle est "
+        "enregistrée au débit du compte 445 et vient en déduction de la TVA collectée "
+        "pour calculer la TVA due.",
+    ),
+    "amortissement": (
+        "Amortissement",
+        "L'amortissement constate la perte de valeur d'une immobilisation sur sa "
+        "durée d'utilisation : débit 681, crédit 28. Ce n'est pas une sortie de "
+        "trésorerie, mais une charge qui réduit le résultat.",
+    ),
+    "provision": (
+        "Provision",
+        "Une provision couvre un risque ou une dépréciation probable : débit 691, "
+        "crédit 39/49/59. Elle est réévaluée à chaque clôture et reprise si le risque "
+        "disparaît.",
+    ),
+    "depreciation": (
+        "Dépréciation",
+        "Une dépréciation constate la perte de valeur d'un actif (stock obsolète, "
+        "client douteux). Elle se traduit par une charge au débit et une réduction "
+        "de la valeur de l'actif au crédit.",
+    ),
+    "charge": (
+        "Charge",
+        "Une charge est un coût supporté par l'entreprise pour son activité : achats, "
+        "loyer, salaires, impôts, amortissements. Elle se débite et réduit le "
+        "résultat.",
+    ),
+    "produit": (
+        "Produit",
+        "Un produit est une ressource générée par l'activité : ventes, prestations, "
+        "subventions, intérêts reçus. Il se crédite et augmente le résultat.",
+    ),
+    "immobilisation": (
+        "Immobilisation",
+        "Une immobilisation est un bien durable utilisé par l'entreprise (matériel, "
+        "véhicule, bâtiment, logiciel). Elle figure à l'actif et s'amortit sur sa "
+        "durée d'utilité.",
+    ),
+    "stock": (
+        "Stock",
+        "Les stocks sont des biens ou fournitures destinés à être vendus ou consommés "
+        "(classe 3). À la clôture, leur variation et leur éventuelle dépréciation "
+        "sont enregistrées.",
+    ),
+    "tresorerie": (
+        "Trésorerie",
+        "La trésorerie regroupe la banque (521), la caisse (571) et le mobile money "
+        "(552). Elle figure à l'actif du bilan.",
+    ),
+    "capital": (
+        "Capital",
+        "Le capital social représente les apports des associés. Il est enregistré au "
+        "crédit du compte 101 et figure dans les capitaux propres au passif.",
+    ),
+    "apport": (
+        "Apport",
+        "Un apport est une ressource mise à la disposition de l'entreprise par les "
+        "associés ou un tiers. L'apport en numéraire crédite le capital (101) et "
+        "débite la banque (521).",
+    ),
+    "emprunt": (
+        "Emprunt",
+        "Un emprunt est une dette financière : réception des fonds au débit de la "
+        "banque et au crédit du 162, intérêts au débit du 671, puis remboursement du "
+        "capital au débit du 162.",
+    ),
+    "escompte": (
+        "Escompte",
+        "L'escompte est une réduction accordée ou obtenue pour un règlement anticipé. "
+        "Accordé, c'est une charge financière (675) ; obtenu, c'est un produit "
+        "financier (773).",
+    ),
+    "remise": (
+        "Remise",
+        "Une remise réduit le prix convenu. Sur un achat, elle diminue la charge "
+        "(comptes 6019 et suivants) ; sur une vente, elle diminue le produit "
+        "(comptes 7019 et suivants).",
+    ),
+    "ecriture": (
+        "Écriture",
+        "Une écriture comptable enregistre une opération en partie double : au moins "
+        "un compte débité et un compte crédité, pour le même montant total. Elle est "
+        "datée, libellée et justifiée par une pièce.",
+    ),
+    "partie double": (
+        "Partie double",
+        "La partie double impose que chaque opération soit enregistrée dans au moins "
+        "deux comptes, avec un total débit égal au total crédit. C'est le fondement "
+        "de l'équilibre comptable.",
+    ),
+    "exercice": (
+        "Exercice",
+        "Un exercice est une période comptable, généralement de 12 mois. On y "
+        "rattache les charges et les produits de l'année, puis on établit le bilan et "
+        "le compte de résultat.",
+    ),
+    "ht": (
+        "HT et TTC",
+        "HT signifie hors taxes : le montant sans TVA. TTC signifie toutes taxes "
+        "comprises : le montant avec la TVA. Pour passer du HT au TTC, on ajoute la "
+        "TVA ; pour passer du TTC au HT, on la retire.",
+    ),
+    "ttc": (
+        "HT et TTC",
+        "HT signifie hors taxes : le montant sans TVA. TTC signifie toutes taxes "
+        "comprises : le montant avec la TVA. Pour passer du HT au TTC, on ajoute la "
+        "TVA ; pour passer du TTC au HT, on la retire.",
+    ),
+    "debit et credit": (
+        "Débit et crédit",
+        "Le débit est la colonne de gauche, le crédit la colonne de droite. Chaque "
+        "écriture doit avoir un total débit égal au total crédit.\n"
+        "• Débit : augmentation d'un actif ou d'une charge, diminution d'un passif "
+        "ou d'un produit.\n"
+        "• Crédit : augmentation d'un passif ou d'un produit, diminution d'un actif.\n"
+        "Exemple : vente à crédit de 100 000 FCFA → débit 411 Clients 100 000, "
+        "crédit 701 Ventes 100 000.",
+    ),
+    "charge et produit": (
+        "Charge et produit",
+        "La charge est un coût supporté par l'entreprise (classe 6) : elle se débite "
+        "et réduit le résultat. Le produit est une ressource générée par l'activité "
+        "(classe 7) : il se crédite et augmente le résultat. Résultat = produits − "
+        "charges.",
+    ),
+    "actif et passif": (
+        "Actif et passif",
+        "L'actif montre ce que l'entreprise possède ou ce qui lui est dû "
+        "(immobilisations, stocks, clients, banque). Le passif montre comment cet "
+        "actif est financé (capitaux propres, emprunts, fournisseurs). Le total des "
+        "deux colonnes est toujours égal.",
+    ),
+    "amortissement et provision": (
+        "Amortissement et provision",
+        "L'amortissement constate une perte de valeur prévisible et systématique "
+        "d'une immobilisation (débit 681, crédit 28). La provision couvre un risque "
+        "ou une dépréciation incertaine (débit 691, crédit 39/49/59). "
+        "L'amortissement suit un plan ; la provision est réévaluée à chaque clôture.",
+    ),
+}
+
 
 def _fmt(valeur: Decimal | int | float | str) -> str:
     try:
@@ -57,6 +357,44 @@ def _fmt(valeur: Decimal | int | float | str) -> str:
 
 def _profil(*questions: str) -> list[str]:
     return [q for q in questions if q]
+
+
+def _terme_lexique(bas: str) -> str | None:
+    """Retourne le terme connu le plus précis présent dans le message."""
+    for terme in sorted(LEXIQUE, key=len, reverse=True):
+        if re.search(r"\b" + re.escape(terme) + r"\b", bas):
+            return terme
+    return None
+
+
+def _est_question_definition(bas: str) -> bool:
+    return bool(
+        re.search(
+            r"(que veut dire|ca veut dire|qu'est[- ]?ce (que|c'est)|c'est quoi|"
+            r"signifie|definition|definis|sens (du|de la|des|de l)|"
+            r"explique[- ]moi (le mot|le terme|ce mot|ce terme)|que signifie)",
+            bas,
+        )
+    )
+
+
+def _question_courte_sur_terme(bas: str) -> bool:
+    mots = re.findall(r"[a-z]+", bas)
+    return ("?" in bas and len(mots) <= 5) or len(mots) <= 2
+
+
+def _definition(terme: str) -> AssistantOut:
+    titre, texte = LEXIQUE[terme]
+    return AssistantOut(
+        reponse=f"{titre}\n{texte}",
+        intention="definition",
+        suggestions=_profil(
+            "Donne-moi un exemple d'écriture",
+            "Quelle est la différence entre débit et crédit ?",
+            "Explique le compte 401",
+            "Comment fonctionne la TVA ?",
+        ),
+    )
 
 
 MOTS_SUIVI = {
@@ -586,6 +924,61 @@ def _nb_ecritures(db: Session, dossier: Dossier, exercice: Exercice) -> int:
     )
 
 
+# Petits faits usuels : ils évitent une réponse d'échec sur une question simple
+# et permettent de rester conversationnel en dehors du champ comptable strict.
+FAITS_GENERAUX: list[tuple[tuple[str, ...], str]] = [
+    (("capitale", "senegal"), "La capitale du Sénégal est Dakar."),
+    (("capitale", "cote d ivoire"), "La capitale officielle de la Côte d'Ivoire est Yamoussoukro (Abidjan en est la capitale économique)."),
+    (("capitale", "mali"), "La capitale du Mali est Bamako."),
+    (("capitale", "benin"), "La capitale du Bénin est Porto-Novo (Cotonou en est la capitale économique)."),
+    (("capitale", "togo"), "La capitale du Togo est Lomé."),
+    (("capitale", "burkina"), "La capitale du Burkina Faso est Ouagadougou."),
+    (("capitale", "niger"), "La capitale du Niger est Niamey."),
+    (("capitale", "guinee"), "La capitale de la Guinée est Conakry."),
+    (("capitale", "cameroun"), "La capitale du Cameroun est Yaoundé."),
+    (("capitale", "france"), "La capitale de la France est Paris."),
+    (("siege", "ohada"), "Le siège permanent de l'OHADA est à Yaoundé, au Cameroun."),
+    (("ohada", "creation"), "L'OHADA a été créée par le traité de Port-Louis le 17 octobre 1993."),
+    (("syscohada", "2017"), "Le SYSCOHADA révisé a été adopté en 2017 et s'applique depuis le 1er janvier 2018 (états financiers personnels) et 2019 (comptes consolidés)."),
+    (("monnaie", "senegal"), "Le Sénégal utilise le franc CFA (XOF)."),
+    (("devise", "senegal"), "La devise du Sénégal est le franc CFA (XOF)."),
+    (("taux", "tva", "senegal"), "Le taux normal de TVA au Sénégal est de 18 %."),
+    (("taux", "tva", "cote d ivoire"), "Le taux normal de TVA en Côte d'Ivoire est de 18 %."),
+]
+
+
+def _fait_general(bas: str) -> str | None:
+    for mots, reponse in FAITS_GENERAUX:
+        if all(mot in bas for mot in mots):
+            return reponse
+    return None
+
+
+def _calcul(message: str) -> tuple[str, str] | None:
+    """Résout une opération arithmétique simple, sans eval."""
+    if re.search(r"\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b", message):
+        return None
+    expression = message.strip().replace(",", ".").replace("x", "*").replace("×", "*")
+    expression = re.sub(r"[^0-9+\-*/().\s]", " ", expression)
+    expression = re.sub(r"\s+", " ", expression).strip()
+    if not re.fullmatch(r"[0-9+\-*/(). ]+", expression):
+        return None
+    if not re.search(r"\d", expression) or not re.search(r"[+\-*/]", expression):
+        return None
+    try:
+        valeur = eval(expression, {"__builtins__": {}}, {})  # noqa: S307 - expression filtrée
+    except Exception:
+        return None
+    if not isinstance(valeur, (int, float)) or valeur != valeur or abs(valeur) > 1e15:
+        return None
+    if isinstance(valeur, float) and valeur.is_integer():
+        valeur = int(valeur)
+    elif isinstance(valeur, float):
+        valeur = round(valeur, 4)
+    texte = f"{valeur:,}".replace(",", " ")
+    return expression, texte
+
+
 def repondre(
     db: Session,
     dossier: Dossier,
@@ -597,6 +990,54 @@ def repondre(
     bas = normaliser(message)
     sujet = _sujet_suivi(historique, message)
     compte = _compte_suivi(db, message, historique, sujet)
+
+    # Calcul demandé explicitement : on répond avant toute détection de compte,
+    # sinon un nombre comme « 18 » serait pris pour le compte 18.
+    if re.search(r"\b(combien|calcul|calcule|calculez|resultat|résultat)\b", bas):
+        calcul = _calcul(message)
+        if calcul is not None:
+            return AssistantOut(
+                reponse=f"{calcul[0]} = {calcul[1]}",
+                intention="calcul",
+                suggestions=_profil(
+                    "Comment fonctionne la TVA ?",
+                    "Explique le compte 401",
+                    "Aide-moi à traiter un exercice",
+                ),
+            )
+
+    # Message réduit à une date : on l'identifie sans le confondre avec un compte.
+    if re.fullmatch(r"\s*\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\s*", message):
+        return AssistantOut(
+            reponse=(
+                f"J'ai bien noté la date du {message.strip()}. Ajoutez l'opération "
+                "(nature, montant, tiers, mode de règlement) et je prépare l'écriture "
+                "avec son tableau d'imputation."
+            ),
+            intention="date",
+            suggestions=_profil(
+                "Aide-moi à traiter un exercice",
+                "Comment enregistrer un achat ?",
+                "Comment enregistrer une vente ?",
+            ),
+        )
+
+    # Petite conversation : on répond chaleureusement, puis on revient au métier.
+    if re.search(r"(ca va|ça va|comment vas[- ]?tu|comment allez[- ]?vous|comment tu vas)", bas):
+        return AssistantOut(
+            reponse=(
+                "Très bien, merci ! Je suis prêt à travailler avec vous. Je peux expliquer "
+                "un compte ou un terme, traiter un énoncé, calculer la TVA, préparer le "
+                "bilan ou le rapprochement bancaire. Par quoi commençons-nous ?"
+            ),
+            intention="salutation",
+            suggestions=_profil(
+                "Explique-moi le compte 401",
+                "Que veut dire tiers ?",
+                "Comment fonctionne la TVA ?",
+                "Aide-moi à traiter un exercice",
+            ),
+        )
 
     # Salutations et politesse.
     if re.search(r"\b(bonjour|salut|bonsoir|hello|coucou|hey)\b", bas):
@@ -638,6 +1079,36 @@ def repondre(
         bas,
     ):
         return _capacites()
+
+    if re.search(r"\b(au revoir|a bientot|à bientôt|bye|bonne journee|bonne journée)\b", bas):
+        return AssistantOut(
+            reponse=(
+                "À bientôt ! Vos écritures et vos exercices restent enregistrés. "
+                "Revenez quand vous voulez pour le journal, le bilan, la TVA ou le "
+                "rapprochement bancaire."
+            ),
+            intention="message",
+            suggestions=_profil("Fais le bilan de mon exercice", "Aide-moi à traiter un exercice"),
+        )
+
+    # Comparaisons fréquentes : on répond avant les traitements spécialisés.
+    if re.search(r"\b(difference|différence|entre|comparer|comparaison)\b", bas):
+        if "debit" in bas and "credit" in bas:
+            return _definition("debit et credit")
+        if "charge" in bas and "produit" in bas:
+            return _definition("charge et produit")
+        if "actif" in bas and "passif" in bas:
+            return _definition("actif et passif")
+        if "amortissement" in bas and "provision" in bas:
+            return _definition("amortissement et provision")
+
+    # Définitions et vocabulaire comptable : « que veut dire tiers ? »,
+    # « c'est quoi le débit ? », « tiers ? »… On répond directement, sans
+    # renvoyer l'utilisateur vers une réponse générique.
+    if _est_question_definition(bas) or _question_courte_sur_terme(bas):
+        terme = _terme_lexique(bas)
+        if terme is not None:
+            return _definition(terme)
 
     # Lois et référentiel.
     if re.search(
@@ -817,18 +1288,76 @@ def repondre(
             ),
         )
 
+    # Petits services généraux : calcul, date/heure, faits usuels. Cela évite
+    # de renvoyer un message d'échec sur une question simple hors comptabilité.
+    calcul = _calcul(message)
+    if calcul is not None:
+        return AssistantOut(
+            reponse=f"{calcul[0]} = {calcul[1]}",
+            intention="calcul",
+            suggestions=_profil(
+                "Comment fonctionne la TVA ?",
+                "Explique le compte 401",
+                "Aide-moi à traiter un exercice",
+            ),
+        )
+
+    if re.search(r"\b(quelle heure|quel jour|la date|aujourd'hui|aujourd hui)\b", bas):
+        from datetime import datetime
+
+        maintenant = datetime.now()
+        jours = [
+            "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"
+        ]
+        mois = [
+            "janvier", "février", "mars", "avril", "mai", "juin", "juillet",
+            "août", "septembre", "octobre", "novembre", "décembre",
+        ]
+        return AssistantOut(
+            reponse=(
+                f"Nous sommes le {jours[maintenant.weekday()]} "
+                f"{maintenant.day} {mois[maintenant.month - 1]} {maintenant.year}, "
+                f"il est {maintenant.hour:02d}:{maintenant.minute:02d}."
+            ),
+            intention="date",
+            suggestions=_profil(
+                "Quel exercice est ouvert ?",
+                "Fais le bilan de mon exercice",
+                "Aide-moi à traiter un exercice",
+            ),
+        )
+
+    fait = _fait_general(bas)
+    if fait is not None:
+        return AssistantOut(
+            reponse=fait,
+            intention="culture",
+            suggestions=_profil(
+                "Comment fonctionne la TVA ?",
+                "Explique le compte 401",
+                "Que veut dire tiers ?",
+            ),
+        )
+
+    extrait = message.strip().replace("\n", " ")
+    if len(extrait) > 120:
+        extrait = extrait[:117].rstrip() + "…"
     return AssistantOut(
         reponse=(
-            "Je suis MR CONTA, votre comptable SYSCOHADA. Je peux lire un exercice complet, "
-            "produire le tableau d'imputation, passer les écritures, expliquer un compte, calculer "
-            "la TVA, préparer le bilan ou le rapprochement bancaire. Posez-moi votre question ou "
-            "donnez-moi un exercice : je peux ensuite enchaîner sur le suivi."
+            f"Bonne question. Pour « {extrait} », je veux vous répondre avec précision "
+            "plutôt que de vous donner une réponse vague. Précisez-moi le contexte :\n"
+            "• s'il s'agit d'un compte, indiquez son numéro ou son nom (401, banque, stock…) ;\n"
+            "• s'il s'agit d'une opération, donnez la date, la nature et le montant ;\n"
+            "• s'il s'agit d'un mot comptable, je peux le définir (tiers, débit, provision…) ;\n"
+            "• s'il s'agit d'un thème, dites-moi lequel (TVA, bilan, amortissement, "
+            "rapprochement bancaire).\n\n"
+            "Je peux aussi traiter un énoncé complet avec son tableau d'imputation."
         ),
         intention="message",
         suggestions=_profil(
             "Explique-moi le compte 401",
+            "Que veut dire tiers ?",
             "Comment fonctionne la TVA ?",
-            "Comment enregistrer un achat d'immobilisation ?",
-            "Fais le bilan de mon exercice",
+            "Aide-moi à traiter un exercice",
         ),
     )
