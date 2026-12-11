@@ -12,7 +12,7 @@ export const textes = {
       "🧠 Imputation SYSCOHADA",
       "📊 Journal & bilan automatiques",
     ],
-    garanties: ["✨ Sans validation manuelle", "🔒 Données par exercice", "⚡ Bilan instantané"],
+    garanties: ["Sans validation manuelle", "🔒 Données par exercice", "⚡ Bilan instantané"],
     retour: "Retour",
     exerciceTraite: "Exercice traité",
     historique: "Historique",
@@ -69,7 +69,7 @@ export const textes = {
     accroche:
       "MR CONTA reads your invoices, photos and statements, selects the official SYSCOHADA accounts, records the entries and prepares your balance sheet. You focus on your business, it keeps the books.",
     points: ["📄 PDF & photo reading", "🧠 SYSCOHADA posting", "📊 Journal & balance sheet"],
-    garanties: ["✨ No manual approval", "🔒 Data scoped per exercise", "⚡ Instant balance sheet"],
+    garanties: ["No manual approval", "🔒 Data scoped per exercise", "⚡ Instant balance sheet"],
     retour: "Back",
     exerciceTraite: "Exercise in use",
     historique: "History",

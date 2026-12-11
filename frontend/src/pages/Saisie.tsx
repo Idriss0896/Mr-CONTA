@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useApp } from "../context";
 import { textes } from "../i18n";
+import { stockageSession } from "../stockage";
 import type { ImportResult } from "../types";
 import { SuggestionCard } from "../components/SuggestionCard";
 import { Logo } from "../components/Logo";
@@ -41,7 +42,7 @@ export function Saisie() {
   const navigate = useNavigate();
   const t = textes[langue];
   const [messages, setMessages] = useState<Message[]>(() => {
-    const sauvegarde = sessionStorage.getItem("mrconta-chat");
+    const sauvegarde = stockageSession.lire("mrconta-chat");
     if (sauvegarde) {
       try {
         const liste = JSON.parse(sauvegarde) as Message[];
@@ -65,7 +66,7 @@ export function Saisie() {
   const conversation = messages.length > 1;
 
   useEffect(() => {
-    sessionStorage.setItem("mrconta-chat", JSON.stringify(messages));
+    stockageSession.ecrire("mrconta-chat", JSON.stringify(messages));
   }, [messages]);
 
   useEffect(() => {

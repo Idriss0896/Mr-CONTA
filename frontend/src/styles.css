@@ -2636,3 +2636,82 @@ th {
     justify-content: center;
   }
 }
+
+/* Ecran de secours affiche si React ne peut pas demarrer. */
+.ecran-secours {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #f4f8f5;
+}
+
+.ecran-secours-boite {
+  width: 100%;
+  max-width: 560px;
+  padding: 28px 26px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #dbe7e1;
+  box-shadow: 0 18px 50px rgba(16, 40, 34, 0.08);
+  color: #102822;
+}
+
+.ecran-secours-boite h1 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  color: #0f6b4f;
+}
+
+.ecran-secours-boite p {
+  margin: 0 0 14px;
+  line-height: 1.6;
+}
+
+.ecran-secours-detail {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f4f8f5;
+  color: #5c6f77;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.ecran-secours-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.ecran-secours-actions button,
+.ecran-secours-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ecran-secours-actions button {
+  border: none;
+  background: #0f6b4f;
+  color: #ffffff;
+}
+
+.ecran-secours-actions a {
+  border: 1px solid #dbe7e1;
+  background: #ffffff;
+  color: #0f6b4f;
+}
+
+.ecran-secours-aide {
+  margin: 0;
+  font-size: 13px;
+  color: #5c6f77;
+}

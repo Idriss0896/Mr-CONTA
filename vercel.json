@@ -6,5 +6,34 @@
       "maxDuration": 60,
       "excludeFiles": "{backend/tests/**,backend/.venv/**,backend/data/tessdata/**,frontend/node_modules/**,frontend/src/**,**/__pycache__/**,**/*.pyc,.git/**,.cursor/**,**/*.md}"
     }
-  }
+  },
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    }
+  ]
 }
