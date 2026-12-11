@@ -292,7 +292,7 @@ export function Saisie() {
         </section>
       )}
 
-      {!pret && <div className="alerte">Aucun dossier ou exercice disponible.</div>}
+      {/* Alerte retirée : utilisateur peut converser même sans exercice */}
 
       {pret && (
         <div className="contexte-exercice">
@@ -326,15 +326,14 @@ export function Saisie() {
             {langue === "fr" ? "Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne" : "Enter to send · Shift+Enter for a new line"}
           </span>
         </div>
-        <textarea
-          rows={2}
-          value={saisie}
-          onChange={(e) => setSaisie(e.target.value)}
-          onKeyDown={surTouche}
-          placeholder={t.placeholder}
-          aria-label={t.placeholder}
-          disabled={!pret}
-        />
+          <textarea
+            rows={2}
+            value={saisie}
+            onChange={(e) => setSaisie(e.target.value)}
+            onKeyDown={surTouche}
+            placeholder={t.placeholder}
+            aria-label={t.placeholder}
+          />
         <div className="compose-barre">
           <input ref={fichierRef} type="file" accept={EXTENSIONS} onChange={surFichier} hidden />
           <button
